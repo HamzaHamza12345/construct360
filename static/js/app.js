@@ -97,7 +97,14 @@ async function onCompanyChange() {
   switchView(view);
 }
 
-function selectCompanyAndGo(cid) {
+function selectCompanyInTab(cid) {
+  activeCompanyId = String(activeCompanyId) === String(cid) ? 'ALL' : String(cid);
+  document.getElementById('activeCompanySelect').value = activeCompanyId;
+  loadCompaniesAndProjects();
+}
+
+function selectCompanyAndGo(cid, ev) {
+  if (ev) ev.stopPropagation();
   activeCompanyId = String(cid);
   document.getElementById('activeCompanySelect').value = activeCompanyId;
   switchView('ledger');
@@ -109,10 +116,11 @@ async function loadCompaniesAndProjects() {
 
   document.getElementById('companiesGrid').innerHTML = companies.length
     ? companies.map(c => `
-      <div class="breakdown-card ${String(c.id) === String(activeCompanyId) ? 'active' : ''}" onclick="selectCompanyAndGo(${c.id})">
+      <div class="breakdown-card ${String(c.id) === String(activeCompanyId) ? 'active' : ''}" onclick="selectCompanyInTab(${c.id})">
         <div>
           <div class="breakdown-title">${esc(c.name)} <span class="badge badge-cat">${esc(c.short_code)}</span></div>
           <div class="breakdown-meta">${c.project_count} Projects • ${c.bill_count} IPCs</div>
+          <div style="margin-top:6px;"><button class="btn-outline btn-sm" onclick="selectCompanyAndGo(${c.id}, event)">Open Ledger →</button></div>
         </div>
         <div class="breakdown-nums">
           <div class="text-pending">Pending: Rs. ${fmt(c.pending_amount)}</div>
