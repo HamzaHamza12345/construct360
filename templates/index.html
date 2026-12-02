@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Khizer Construct360 — Civil Billing &amp; Contractor ERP</title>
+  <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+
+<!-- ==================== LOGIN SCREEN ==================== -->
+<div id="loginScreen" class="login-screen">
+  <div class="login-card">
+    <div class="login-brand-badge">KC360</div>
+    <h1>Khizer Construct360</h1>
+    <p>Sign in with your Contractor / Admin account to access your companies, projects, cashbook, and payroll.</p>
+    <div id="loginError" class="login-error"></div>
+    <form onsubmit="handleLogin(event)" style="display:flex; flex-direction:column; gap:14px;">
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="loginUsername" required placeholder="e.g., contractor" autocomplete="username">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="loginPassword" required placeholder="Enter password" autocomplete="current-password">
+      </div>
+      <button type="submit" class="btn-primary" style="justify-content:center; padding:10px;">Sign In</button>
+    </form>
+    <div style="margin-top:16px; padding-top:12px; border-top:1px solid var(--border); font-size:0.78rem; color:var(--text-muted);">
+      Default Login: <code>contractor</code> / <code>lahab123</code> (change password after signing in)
+    </div>
+  </div>
+</div>
+
+<div id="appShell" style="display:none;">
+<header class="no-print">
+  <div class="brand">
+    <div class="brand-logo">KC</div>
+    <div>
+      <h1>Khizer Construct360</h1>
+      <p>Multi-Company IPC Ledger, Cashbook, Payroll, BOQ, Cheques &amp; Vendor Khata</p>
+    </div>
+  </div>
+  <div class="header-actions" style="align-items:center;">
+    <select id="activeCompanySelect" onchange="onCompanyChange()" style="background:#1e293b; color:#fff; border-color:#475569; font-weight:600;">
+      <option value="ALL">All Companies</option>
+    </select>
+    <span class="user-pill" id="userBadge">👤 Contractor</span>
+    <button class="btn-primary" onclick="openBillModal()">+ New IPC / Bill</button>
+    <button class="btn-secondary" onclick="window.location='/api/export/xlsx'">Export Excel (.xlsx)</button>
+    <button class="btn-secondary" onclick="openBackupModal()">Backup / Import</button>
+    <button class="btn-secondary" onclick="openAccountModal()">Account &amp; Users</button>
+    <button class="btn-secondary" onclick="window.print()">Print View</button>
+    <button class="btn-danger" onclick="handleLogout()">Logout</button>
+  </div>
+</header>
+
+<nav class="main-nav no-print">
+  <button class="nav-btn active" data-view="ledger" onclick="switchView('ledger')">IPC &amp; Billing Ledger</button>
+  <button class="nav-btn" data-view="companies" onclick="switchView('companies')">Companies &amp; Projects</button>
+  <button class="nav-btn" data-view="cheques" onclick="switchView('cheques')">Cheque Register</button>
+  <button class="nav-btn" data-view="statements" onclick="switchView('statements')">Project Statements</button>
+  <button class="nav-btn" data-view="boq" onclick="switchView('boq')">BOQ &amp; Extra Work</button>
+  <button class="nav-btn" data-view="investments" onclick="switchView('investments')">Investments &amp; Deals</button>
+  <button class="nav-btn" data-view="cashbook" onclick="switchView('cashbook')">Cashbook (In / Out)</button>
+  <button class="nav-btn" data-view="employees" onclick="switchView('employees')">Employees &amp; Salaries</button>
+  <button class="nav-btn" data-view="vendors" onclick="switchView('vendors')">Vendors &amp; Material Khata</button>
+  <button class="nav-btn" data-view="analytics" onclick="switchView('analytics')">Analytics &amp; Reports</button>
+</nav>
+
+<div class="container">
+
+  <!-- ==================== 1. LEDGER VIEW ==================== -->
+  <section id="view-ledger" class="view-section active">
+    <div class="kpi-grid" id="kpiGrid"></div>
+    <div class="breakdown-grid" id="breakdownGrid"></div>
+
+    <div class="toolbar no-print">
+      <div class="toolbar-row">
+        <div class="tabs" id="categoryTabs"></div>
+        <button class="btn-outline btn-sm" onclick="openDivisionModal()">⚙ Manage Divisions</button>
+      </div>
+      <div class="toolbar-row">
+        <div class="filters">
+          <input type="text" id="searchInput" placeholder="Search project, IPC#, cheque, notes..." oninput="renderLedger()" style="min-width:220px;">
+          <select id="statusFilter" onchange="renderLedger()">
+            <option value="ALL">All Statuses</option>
+            <option value="Pending">Pending</option>
+            <option value="Partial">Partial</option>
+            <option value="Cheque Issued">Cheque Issued</option>
+            <option value="Received">Received</option>
+          </select>
+          <select id="projectFilter" onchange="renderLedger()">
+            <option value="ALL">All Projects</option>
+          </select>
+          <label style="font-size:0.78rem; color:var(--text-muted);">From:</label>
+          <input type="date" id="dateFrom" onchange="renderLedger()">
+          <label style="font-size:0.78rem; color:var(--text-muted);">To:</label>
+          <input type="date" id="dateTo" onchange="renderLedger()">
+          <button class="btn-outline btn-sm" onclick="clearLedgerFilters()">Clear</button>
+        </div>
+        <button class="btn-outline btn-sm" onclick="exportFilteredCSV()">Export Filtered CSV</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th onclick="sortBy('sr')">Sr#</th>
+            <th onclick="sortBy('category')">Division</th>
+            <th onclick="sortBy('project')">Project</th>
+            <th onclick="sortBy('ipc')">IPC #</th>
+            <th onclick="sortBy('ipc_date')">IPC Date</th>
+            <th onclick="sortBy('status')">Status</th>
+            <th onclick="sortBy('cheq_no')">Cheque / Ref</th>
+            <th onclick="sortBy('cheq_date')">Pay / Cheq Date</th>
+            <th class="num" onclick="sortBy('pending_amount')">Pending (PKR)</th>
+            <th class="num" onclick="sortBy('received_amount')">Received (PKR)</th>
+            <th class="center no-print">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+        <tfoot id="tableFoot" style="background: var(--surface-alt); font-weight: 700;"></tfoot>
+      </table>
+    </div>
+  </section>
+
+  <!-- ==================== 1B. COMPANIES & PROJECTS ==================== -->
+  <section id="view-companies" class="view-section">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Client Companies</div>
+          <p style="font-size:0.82rem; color:var(--text-muted);">Manage all companies you work with. Click any company to filter the entire software.</p>
+        </div>
+        <button class="btn-primary btn-sm no-print" onclick="openCompanyModal()">+ Add Company</button>
+      </div>
+      <div class="breakdown-grid" id="companiesGrid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Projects Across Companies</div>
+          <p style="font-size:0.82rem; color:var(--text-muted);">Every company can have multiple projects, plots, or work packages.</p>
+        </div>
+        <button class="btn-primary btn-sm no-print" onclick="openProjectModal()">+ Add Project</button>
+      </div>
+      <div class="table-wrap" style="box-shadow:none;">
+        <table>
+          <thead>
+            <tr>
+              <th>Company</th>
+              <th>Project / Plot</th>
+              <th>Division / Phase</th>
+              <th>Status</th>
+              <th class="num">Contract Value</th>
+              <th class="num">Billed (PKR)</th>
+              <th class="num">Received (PKR)</th>
+              <th class="num">Pending (PKR)</th>
+              <th class="center no-print">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="projectsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 2. CHEQUE REGISTER ==================== -->
+  <section id="view-cheques" class="view-section">
+    <div class="kpi-grid" id="chequeKpiGrid"></div>
+    <div class="toolbar no-print">
+      <div class="toolbar-row">
+        <div class="tabs">
+          <button class="tab active" data-cf="ALL" onclick="setChequeFilter('ALL', this)">All Cheques</button>
+          <button class="tab" data-cf="0" onclick="setChequeFilter('0', this)">Pending Clearing</button>
+          <button class="tab" data-cf="1" onclick="setChequeFilter('1', this)">Cleared</button>
+        </div>
+        <input type="text" id="chequeSearch" placeholder="Search cheque no, project..." oninput="renderCheques()">
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Cheque No</th>
+            <th>Division</th>
+            <th>Project</th>
+            <th>IPC #</th>
+            <th>Cheque Date</th>
+            <th class="num">Amount (PKR)</th>
+            <th>Clearing Status</th>
+            <th>Cleared Date</th>
+            <th class="center no-print">Action</th>
+          </tr>
+        </thead>
+        <tbody id="chequeTableBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ==================== 3. PROJECT STATEMENTS ==================== -->
+  <section id="view-statements" class="view-section">
+    <div class="card no-print">
+      <div class="card-header" style="margin-bottom:0;">
+        <div>
+          <div class="card-title">Client / Project Statement Generator</div>
+          <p style="font-size:0.82rem; color:var(--text-muted);">Select a division and project/plot to view full IPC history and print a formal statement.</p>
+        </div>
+        <div class="filters">
+          <select id="stmtDivision" onchange="populateStmtProjects()"></select>
+          <select id="stmtProject" onchange="renderStatement()"></select>
+          <button class="btn-primary" onclick="window.print()">Print Statement</button>
+        </div>
+      </div>
+    </div>
+    <div id="statementContainer"></div>
+  </section>
+
+  <!-- ==================== 4. BOQ & EXTRA WORK ==================== -->
+  <section id="view-boq" class="view-section">
+    <div class="two-col">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">BOQ / Extra Work Sheets</div>
+          <button class="btn-primary btn-sm" onclick="openBoqSheetModal()">+ New Sheet</button>
+        </div>
+        <div id="boqSheetList"></div>
+      </div>
+      <div class="card" id="boqDetailPane">
+        <p style="color:var(--text-muted);">Select a BOQ sheet to view or edit measurement items.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 5. INVESTMENTS & DEALS ==================== -->
+  <section id="view-investments" class="view-section">
+    <div class="toolbar no-print">
+      <div class="toolbar-row">
+        <div class="tabs">
+          <button class="tab active" id="subtab-inv" onclick="switchInvSubtab('inv')">Initial Investments</button>
+          <button class="tab" id="subtab-deals" onclick="switchInvSubtab('deals')">Contracts &amp; Deals (e.g., 4M Deal)</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="invPanel">
+      <div class="kpi-grid" id="invKpiGrid"></div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Initial Investment Ledger (Safari Homes &amp; Contracts)</div>
+          <div class="filters no-print">
+            <button class="btn-outline btn-sm" onclick="openInvSettingsModal()">⚙ Speed Money / Profit %</button>
+            <button class="btn-primary btn-sm" onclick="openInvModal()">+ Add Investment Item</button>
+          </div>
+        </div>
+        <div class="table-wrap" style="box-shadow:none;">
+          <table>
+            <thead>
+              <tr>
+                <th>Sr#</th>
+                <th>Contract</th>
+                <th>Details</th>
+                <th>Plot No</th>
+                <th class="num">Amount</th>
+                <th class="num">Received</th>
+                <th class="num">Balance</th>
+                <th>Status</th>
+                <th>Notes</th>
+                <th class="center no-print">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="invTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="dealsPanel" style="display:none;">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Deal &amp; Settlement Tracker</div>
+          <button class="btn-primary btn-sm no-print" onclick="openDealModal()">+ New Deal</button>
+        </div>
+        <div id="dealsContainer"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 6. CASHBOOK (MONEY IN / OUT) ==================== -->
+  <section id="view-cashbook" class="view-section">
+    <div class="kpi-grid" id="cashbookKpiGrid"></div>
+    <div class="toolbar no-print">
+      <div class="toolbar-row">
+        <div class="tabs">
+          <button class="tab active" onclick="setCbFilter('ALL', this)">All Entries</button>
+          <button class="tab" onclick="setCbFilter('IN', this)">Money In (Aya)</button>
+          <button class="tab" onclick="setCbFilter('OUT', this)">Money Out (Gya)</button>
+        </div>
+        <div class="filters">
+          <button class="btn-success btn-sm" onclick="openCashbookModal('IN')">+ Money In (Aya)</button>
+          <button class="btn-danger btn-sm" onclick="openCashbookModal('OUT')">+ Expense / Money Out (Gya)</button>
+        </div>
+      </div>
+      <div class="toolbar-row">
+        <div class="filters">
+          <input type="text" id="cbSearch" placeholder="Search party, category, project, ref..." oninput="renderCashbook()" style="min-width:220px;">
+          <label style="font-size:0.78rem; color:var(--text-muted);">From:</label>
+          <input type="date" id="cbFrom" onchange="renderCashbook()">
+          <label style="font-size:0.78rem; color:var(--text-muted);">To:</label>
+          <input type="date" id="cbTo" onchange="renderCashbook()">
+        </div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Type</th>
+            <th>Category</th>
+            <th>Party / Source</th>
+            <th>Company / Project</th>
+            <th>Mode / Ref</th>
+            <th class="num">Money In (+)</th>
+            <th class="num">Money Out (-)</th>
+            <th class="num">Balance (PKR)</th>
+            <th>Notes</th>
+            <th class="center no-print">Action</th>
+          </tr>
+        </thead>
+        <tbody id="cashbookTableBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ==================== 7. EMPLOYEES & SALARIES ==================== -->
+  <section id="view-employees" class="view-section">
+    <div class="kpi-grid" id="empKpiGrid"></div>
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Staff &amp; Employees Directory</div>
+          <p style="font-size:0.82rem; color:var(--text-muted);">Manage site engineers, supervisors, labor, and office staff. Paying a salary automatically records the expense in Cashbook.</p>
+        </div>
+        <button class="btn-primary btn-sm no-print" onclick="openEmployeeModal()">+ Add Employee</button>
+      </div>
+      <div class="table-wrap" style="box-shadow:none;">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Designation</th>
+              <th>Company / Site</th>
+              <th>Phone</th>
+              <th>Status</th>
+              <th class="num">Monthly Salary</th>
+              <th class="num">Total Paid</th>
+              <th class="center no-print">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="empTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Salary &amp; Advance Payment History</div>
+        <div class="filters no-print">
+          <label style="font-size:0.78rem; color:var(--text-muted);">Month:</label>
+          <input type="month" id="salMonthFilter" onchange="loadSalaries()">
+          <button class="btn-outline btn-sm" onclick="document.getElementById('salMonthFilter').value=''; loadSalaries();">All Months</button>
+        </div>
+      </div>
+      <div class="table-wrap" style="box-shadow:none;">
+        <table>
+          <thead>
+            <tr>
+              <th>Pay Date</th>
+              <th>Employee</th>
+              <th>Designation</th>
+              <th>Salary Month</th>
+              <th>Type</th>
+              <th>Mode</th>
+              <th class="num">Amount (PKR)</th>
+              <th>Notes</th>
+              <th class="center no-print">Action</th>
+            </tr>
+          </thead>
+          <tbody id="salTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 8. VENDORS & MATERIAL KHATA ==================== -->
+  <section id="view-vendors" class="view-section">
+    <div class="kpi-grid" id="vendorKpiGrid"></div>
+    <div class="two-col">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Suppliers / Vendors</div>
+          <button class="btn-primary btn-sm no-print" onclick="openVendorModal()">+ Add Vendor</button>
+        </div>
+        <input type="text" id="vendorSearch" placeholder="Search supplier..." oninput="renderVendorList()" style="width:100%; margin-bottom:10px;">
+        <div id="vendorList"></div>
+      </div>
+      <div class="card" id="vendorDetailPane">
+        <p style="color:var(--text-muted);">Select a Vendor / Supplier to view their Material Purchases, Payments, and Khata Balance.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 6. ANALYTICS & REPORTS ==================== -->
+  <section id="view-analytics" class="view-section">
+    <div class="kpi-grid" id="analyticsKpiGrid"></div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Monthly Billed vs. Received (PKR)</div>
+      </div>
+      <div id="monthlyChartWrap" style="overflow-x:auto;"></div>
+    </div>
+    <div class="two-col" style="grid-template-columns: 1fr 1fr;">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Division Collection Progress</div></div>
+        <div id="divisionProgressWrap"></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Top Pending Projects</div></div>
+        <div class="table-wrap" style="box-shadow:none;">
+          <table>
+            <thead><tr><th>Division</th><th>Project</th><th class="num">Pending (PKR)</th></tr></thead>
+            <tbody id="topPendingBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ==================== MODALS ==================== -->
+
+<!-- Add/Edit Bill Modal -->
+<div class="modal-backdrop" id="billModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="billModalTitle">Add New IPC / Bill</h2>
+      <button class="btn-outline btn-sm" onclick="closeModal('billModal')">✕</button>
+    </div>
+    <form id="billForm" onsubmit="saveBill(event)">
+      <input type="hidden" id="editBillId">
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Company</label>
+          <select id="fCompanyId" required></select>
+        </div>
+        <div class="form-group">
+          <label>Division / Phase</label>
+          <select id="fCategory" required></select>
+        </div>
+        <div class="form-group">
+          <label>Sr#</label>
+          <input type="text" id="fSr" placeholder="e.g., 100">
+        </div>
+        <div class="form-group">
+          <label>Project Code / Plot</label>
+          <input type="text" id="fProject" required placeholder="e.g., 400/28">
+        </div>
+        <div class="form-group">
+          <label>IPC #</label>
+          <input type="text" id="fIpc" placeholder="e.g., 12 or 15-17">
+        </div>
+        <div class="form-group">
+          <label>IPC Date</label>
+          <input type="date" id="fIpcDate">
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="fStatus" onchange="handleBillStatusChange()">
+            <option value="Pending">Pending</option>
+            <option value="Partial">Partial</option>
+            <option value="Cheque Issued">Cheque Issued</option>
+            <option value="Received">Received</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Pending Amount (PKR)</label>
+          <input type="number" step="any" id="fPending" value="0">
+        </div>
+        <div class="form-group">
+          <label>Received Amount (PKR)</label>
+          <input type="number" step="any" id="fReceived" value="0">
+        </div>
+        <div class="form-group">
+          <label>Cheque No. / Payment Mode</label>
+          <input type="text" id="fCheqNo" placeholder="e.g., 70107450 or online Meezan">
+        </div>
+        <div class="form-group">
+          <label>Cheque / Received Date</label>
+          <input type="date" id="fCheqDate">
+        </div>
+        <div class="form-group full">
+          <label>Remarks / Notes</label>
+          <input type="text" id="fNotes" placeholder="Optional remarks">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-outline" onclick="closeModal('billModal')">Cancel</button>
+        <button type="submit" class="btn-primary">Save Record</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Payment & History Modal -->
+<div class="modal-backdrop" id="paymentModal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h2 id="payModalTitle">Payments &amp; History</h2>
+      <button class="btn-outline btn-sm" onclick="closeModal('paymentModal')">✕</button>
+    </div>
+    <div class="modal-body single-col">
+      <div id="payBillSummary" style="background:var(--surface-alt); padding:12px; border-radius:8px; border:1px solid var(--border); display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;"></div>
+
+      <form id="paymentForm" onsubmit="submitPayment(event)" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; align-items:end; border:1px solid var(--border); padding:14px; border-radius:8px;">
+        <input type="hidden" id="payBillId">
+        <div class="form-group">
+          <label>Amount (PKR)</label>
+          <input type="number" step="any" id="pAmount" required>
+        </div>
+        <div class="form-group">
+          <label>Mode</label>
+          <select id="pMode">
+            <option value="Online">Online</option>
+            <option value="Cheque">Cheque</option>
+            <option value="Cash">Cash</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Cheque No / Ref</label>
+          <input type="text" id="pCheqNo" placeholder="e.g., 70107450">
+        </div>
+        <div class="form-group">
+          <label>Payment Date</label>
+          <input type="date" id="pDate" required>
+        </div>
+        <div class="form-group">
+          <label>Notes</label>
+          <input type="text" id="pNotes" placeholder="Optional">
+        </div>
+        <button type="submit" class="btn-success">+ Record Payment</button>
+      </form>
+
+      <div class="table-wrap" style="box-shadow:none;">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Mode</th>
+              <th>Cheque / Ref</th>
+              <th>Status</th>
+              <th class="num">Amount (PKR)</th>
+              <th>Notes</th>
+              <th class="center">Action</th>
+            </tr>
+          </thead>
+          <tbody id="payHistoryBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-outline" onclick="closeModal('paymentModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Division Modal -->
+<div class="modal-backdrop" id="divisionModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Manage Divisions / Clients</h2>
+      <button class="btn-outline btn-sm" onclick="closeModal('divisionModal')">✕</button>
+    </div>
+    <div class="modal-body single-col">
+      <form onsubmit="addDivision(event)" style="display:flex; gap:8px; flex-wrap:wrap;">
+        <input type="text" id="newDivName" placeholder="Division Name (e.g. Bahria Town)" required style="flex:1;">
+        <input type="text" id="newDivCode" placeholder="Code (BAH)" style="width:90px;">
+        <button type="submit" class="btn-primary">+ Add</button>
+      </form>
+      <div id="divisionList"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-outline" onclick="closeModal('divisionModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- BOQ Sheet Modal -->
+<div class="modal-backdrop" id="boqSheetModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>New BOQ / Extra Work Sheet</h2>
+      <button class="btn-outline btn-sm" onclick="closeModal('boqSheetModal')">✕</button>
+    </div>
+    <form onsubmit="saveBoqSheet(event)">
+      <div class="modal-body">
+        <div class="form-group full">
+          <label>Sheet Title</label>
+          <input type="text" id="bTitle" required placeholder="e.g., EXTRA WORK 400/28">
+        </div>
+        <div class="form-group">
+          <label>Division</label>
+          <select id="bDivision"></select>
+        </div>
+        <div class="form-group">
+          <label>Project / Plot</label>
+          <input type="text" id="bProject" placeholder="e.g., 400/28">
+        </div>
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" id="bDate">
+        </div>
+        <div class="form-group">
+          <label>Notes</label>
+          <input type="text" id="bNotes" placeholder="Optional">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-outline" onclick="closeModal('boqSheetModal')">Cancel</button>
+        <button type="submit" class="btn-primary">Create Sheet</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- BOQ Item Modal -->
+<div class="modal-backdrop" id="boqItemModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="boqItemModalTitle">Add BOQ Measurement Item</h2>
+      <button class="btn-outline btn-sm" onclick="closeModal('boqItemModal')">✕</button>
+    </div>
+    <form onsubmit="saveBoqItem(event)">
+      <input type="hidden" id="biId">
+      <div class="modal-body">
+        <div class="form-group full">
+          <label>Description</label>
+          <input type="text" id="biDesc" required placeholder="e.g., Brick work labor">
+        </div>
+        <div class="form-group">
+          <label>Item # / No.</label>
+          <input type="text" id="biItemNo" placeholder="Optional">
+        </div>
+        <div class="form-group">
+          <label>Unit</label>
+          <input type="text" id="biUnit" placeholder="Rft, sft, cft, l/s, Nos">
+        </div>
+        <div class="form-group">
+          <label>Length (L)</label>
+          <input type="number" step="any" id="biL" value="0" oninput="calcBoqItem()">
+        </div>
+        <div class="form-group">
+          <label>Width (W)</label>
+          <input type="number" step="any" id="biW" value="0" oninput="calcBoqItem()">
+        </div>
+        <div class="form-group">
+          <label>Height (H)</label>
+          <input type="number" step="any" id="biH" value="0" oninput="calcBoqItem()">
+        </div>
+        <div class="form-group">
+          <label>Qty (Auto or Manual)</label>
+          <input type="number" step="any" id="biQty" value="0" oninput="calcBoqAmount()">
+        </div>
+        <div class="form-group">
+          <label>Rate (PKR)</label>
+          <input type="number" step="any" id="biRate" value="0" oninput="calcBoqAmount()">
+        </div>
+        <div class="form-group">
+          <label>Amount (PKR)</label>
+          <input type="number" step="any" id="biAmount" value="0" required>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-outline" onclick="closeModal('boqItemModal')">Cancel</button>
+        <button type="submit" class="btn-primary">Save Item</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Investment Item Modal -->
+<div class="modal-backdrop" id="invModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="invModalTitle">Add Investment Item</h2>
+      <button class="btn-outline btn-sm" onclick="closeModal('invModal')">✕</button>
+    </div>
+    <form onsubmit="saveInvItem(event)">
+      <input type="hidden" id="invEditId">
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Company</label>
+          <select id="invCompanyId"></select>
+        </div>
+        <div class="form-group">
+          <label>Sr#</label>
+          <input type="text" id="invSr">
+        </div>
+        <div class="form-group">
+          <label>Contract Name</label>
+          <input type="text" id="invContract" value="Safari Homes">
+        </div>
+        <div class="form-group full">
+          <label>Details</label>
+          <input type="text" id="invDetails" required placeholder="e.g., Security & Maintenance Charges">
+        </div>
+        <div class="form-group">
+          <label>Plot No</label>
+          <input type="text" id="invPlot">
+        </div>
+        <div class="form-group">
+          <label>Amount (PKR)</label>
+          <input type="number" step="any" id="invAmount" value="0" required>
+        </div>
+        <div class="form-group">
+          <label>Received Amount (PKR)</label>
+          <input type="number" step="any" id="invReceived" value="0">
+        </div>
+        <div class="form-group">
+          <label>Notes / Status Ref</label>
+          <input type="text" id="invNotes" placeholder="e.g., Rcvd 19 march">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-outline" onclick="closeModal('invModal')">Cancel</button>
+        <button type="submit" class="btn-primary">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Investment Settings Modal -->
+<div class="modal-backdrop" id="invSettingsModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Investment Summary Settings</h2>
+      <button class="btn-outline btn-sm" onclick="closeModal('invSettingsModal')">✕</button>
+    </div>
+    <form onsubmit="saveInvSettings(event)">
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Speed Money Paid by Contractor (PKR)</label>
+          <input type="number" step="any" id="setSpeedMoney" value="0">
+        </div>
+        <div class="form-group">
+          <label>Profit Percentage (%)</label>
+          <input type="number" step="any" id="setProfitPct" value="5">
+        </div>
+        <div class="form-group full">
+          <label>Partner Return / Deduction (e.g., Younas Amount PKR)</label>
+          <input type="number" step="any" id="setYounas" value="0">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-outline" onclick="closeModal('invSettingsModal')">Cancel</button>
+        <button type="submit" class="btn-primary">Save Settings</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- New Deal Modal -->
+<div class="modal-backdrop" id="dealModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>New Deal / Settlement Contract</h2>
+      <button class="btn-outline btn-sm" onclick="closeModal('dealModal')">✕</button>
+    </div>
+    <form onsubmit="saveDeal(event)">
+      <div class="modal-body">
+        <div class="form-group full">
+          <label>Company</label>
+          <select id="dealCompanyId"></select>
+        </div>
+        <div class="form-group full">
+          <label>Deal Title</label>
+          <input type="text" id="dealTitle" required placeholder="e.g., 4 Million Deal">
+        </div>
+        <div class="form-group">
+          <label>Total Deal Amount (PKR)</label>
+          <input type="number" step="any" id="dealTotal" required>
+        </div>
+        <div class="form-group">
+          <label>Notes</label>
+          <input type="text" id="dealNotes">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-outline" onclick="closeModal('dealModal')">Cancel</button>
+        <button type="submit" class="btn-primary">Create Deal</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Deal Transaction Modal -->
+<div class="modal-backdrop" id="dealTxModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Add Deal Transaction</h2>
+      <button class="btn-outline btn-sm" onclick="closeModal('dealTxModal')">✕</button>
+    </div>
+    <form onsubmit="saveDealTx(event)">
+      <input type="hidden" id="txDealId">
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Sr#</label>
+          <input type="text" id="txSr">
+        </div>
+        <div class="form-group">
+          <label>Type</label>
+          <select id="txType">
+            <option value="Bill">Bill</option>
+            <option value="Invst">Invst</option>
+            <option value="Cash">Cash</option>
+            <option value="Adjustment">Adjustment</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Cheque No / Mode</label>
+          <input type="text" id="txCheq" placeholder="e.g., 68783245 or online">
+        </div>
+        <div class="form-group">
+          <label>Amount (PKR)</label>
+          <input type="number" step="any" id="txAmount" required>
+        </div>
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" id="txDate" required>
+        </div>
+        <div class="form-group">
+          <label>Notes</label>
+          <input type="text" id="txNotes">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-outline" onclick="closeModal('dealTxModal')">Cancel</button>
+        <button type="submit" class="btn-primary">Save Transaction</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Backup / Import Modal -->
+<div class="modal-backdrop" id="backupModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Excel Import &amp; Database Backup</h2>
+      <button class="btn-outline btn-sm" onclick="closeModal('backupModal')">✕</button>
+    </div>
+    <div class="modal-body single-col">
+      <div style="padding:12px; border:1px solid var(--border); border-radius:8px;">
+        <strong>1. Download Full Backup (JSON / Excel)</strong>
+        <p style="font-size:0.8rem; color:var(--text-muted); margin:4px 0 10px;">Save a complete copy of all tables (Bills, Payments, BOQ, Investments, Deals) to your computer.</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn-primary btn-sm" onclick="window.location='/api/export/json'">Download JSON Backup</button>
+          <button class="btn-outline btn-sm" onclick="window.location='/api/export/xlsx'">Download Full Excel (.xlsx)</button>
+        </div>
+      </div>
+
+      <div style="padding:12px; border:1px solid var(--border); border-radius:8px;">
+        <strong>2. Import Bills from Excel (.xlsx)</strong>
+        <p style="font-size:0.8rem; color:var(--text-muted); margin:4px 0 10px;">Upload an Excel (.xlsx) sheet directly into a Company or Project.</p>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+          <select id="importCompanyId"></select>
+          <input type="text" id="importProjectName" placeholder="Optional: force Project name">
+        </div>
+        <input type="file" id="xlsxFileInput" accept=".xlsx">
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+          <button class="btn-success btn-sm" onclick="uploadXlsx()">Upload &amp; Import Excel</button>
+          <button class="btn-outline btn-sm" onclick="window.location='/api/export/xlsx-template'">Download Sample Template</button>
+        </div>
+      </div>
+
+      <div style="padding:12px; border:1px solid var(--border); border-radius:8px;">
+        <strong>3. Restore from JSON Backup</strong>
+        <p style="font-size:0.8rem; color:var(--text-muted); margin:4px 0 10px;">Restores the entire database from a previously downloaded `.json` backup.</p>
+        <input type="file" id="jsonFileInput" accept=".json">
+        <button class="btn-outline btn-sm" style="margin-top:8px;" onclick="uploadJsonBackup()">Restore JSON Backup</button>
+      </div>
+
+      <div style="padding:12px; border:1px solid #fecaca; background:#fef2f2; border-radius:8px;">
+        <strong style="color:var(--danger);">4. Clear All Business Data (Start Fresh)</strong>
+        <p style="font-size:0.8rem; color:var(--text-muted); margin:4px 0 10px;">Deletes all Companies, Projects, Bills, Cashbook, Vendors, and Staff records (keeps user logins). Download a JSON Backup first!</p>
+        <button class="btn-danger btn-sm" onclick="clearAllBusinessData()">Clear All Business Data</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-outline" onclick="closeModal('backupModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Company Modal -->
+<div class="modal-backdrop" id="companyModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Add Client Company</h2>
+      <button class="btn-outline btn-sm" onclick="closeModal('companyModal')">✕</button>
+    </div>
+    <form onsubmit="saveCompany(event)">
+      <div class="modal-body">
+        <div class="form-group full">
+          <label>Company Name</label>
+          <input type="text" id="compName" required placeholder="e.g., Bahria Builders Pvt Ltd">
+        </div>
+        <div class="form-group">
+          <label>Short Code</label>
+          <input type="text" id="compCode" placeholder="e.g., BAH">
+        </div>
+        <div class="form-group">
+          <label>Contact Person</label>
+          <input type="text" id="compContact" placeholder="Optional">
+        </div>
+        <div class="form-group">
+          <label>Phone</label>
+          <input type="text" id="compPhone" placeholder="Optional">
+        </div>
+        <div class="form-group">
+          <label>Notes</label>
+          <input type="text" id="compNotes" placeholder="Optional">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-outline" onclick="closeModal('companyModal')">Cancel</button>
+        <button type="submit" class="btn-primary">Save Company</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Add Project Modal -->
+<div class="modal-backdrop" id="projectModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Add Project Under Company</h2>
+      <button class="btn-outline btn-sm" onclick="closeModal('projectModal')">✕</button>
+    </div>
+    <form onsubmit="saveProject(event)">
+      <div class="modal-body">
+        <div class="form-group full">
+          <label>Company</label>
+          <select id="projCompanyId" required></select>
+        </div>
+        <div class="form-group">
+          <label>Project / Plot Name</label>
+          <input type="text" id="projName" required placeholder="e.g., Villa 400/28 or Commercial Block A">
+        </div>
+        <div class="form-group">
+          <label>Division / Phase</label>
+          <input type="text" id="projDivision" placeholder="e.g., Phase 2 or EV">
+        </div>
+        <div class="form-group">
+          <label>Contract Value (PKR)</label>
+          <input type="number" step="any" id="projValue" value="0">
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="projStatus">
+            <option value="Active">Active</option>
+            <option value="Completed">Completed</option>
+            <option value="On Hold">On Hold</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-outline" onclick="closeModal('projectModal')">Cancel</button>
+        <button type="submit" class="btn-primary">Save Project</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Cashbook Modal -->
+<div class="modal-backdrop" id="cashbookModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="cbModalTitle">Record Cashbook Entry</h2>
+      <button class="btn-outline btn-sm" onclick="closeModal('cashbookModal')">✕</button>
+    </div>
+    <form onsubmit="saveCashbookEntry(event)">
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Type</label>
+          <select id="cbType" required>
+            <option value="IN">Money In (Aya)</option>
+            <option value="OUT">Money Out / Expense (Gya)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" id="cbDate" required>
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          <input type="text" id="cbCategory" list="cbCatList" required placeholder="e.g., Material, Labor, Client Payment">
+          <datalist id="cbCatList">
+            <option value="Client IPC Payment">
+            <option value="Material (Cement/Steel/Crush/Sand)">
+            <option value="Labor / Mason / Mistri">
+            <option value="Sub-Contractor Payment">
+            <option value="Machinery / Equipment Rent">
+            <option value="Fuel / Transport">
+            <option value="Site Expense">
+            <option value="Office Expense">
+            <option value="Owner Capital / Investment">
+            <option value="Other">
+          </datalist>
+        </div>
+        <div class="form-group">
+          <label>Amount (PKR)</label>
+          <input type="number" step="any" id="cbAmount" required>
+        </div>
+        <div class="form-group">
+          <label>Party / Source (Kisko diya / Kis se aya)</label>
+          <input type="text" id="cbParty" placeholder="e.g., Bilal Steel Store or Client">
+        </div>
+        <div class="form-group">
+          <label>Company (Optional)</label>
+          <select id="cbCompanyId"></select>
+        </div>
+        <div class="form-group">
+          <label>Project / Site (Optional)</label>
+          <input type="text" id="cbProject" placeholder="e.g., Plot 400/28 or Office">
+        </div>
+        <div class="form-group">
+          <label>Payment Mode</label>
+          <select id="cbMode">
+            <option value="Cash">Cash</option>
+            <option value="Online / Bank">Online / Bank</option>
+            <option value="Cheque">Cheque</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Ref / Slip / Cheque No</label>
+          <input type="text" id="cbRef" placeholder="Optional">
+        </div>
+        <div class="form-group full">
+          <label>Notes / Details</label>
+          <input type="text" id="cbNotes" placeholder="Full detail of where money came from or went">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-outline" onclick="closeModal('cashbookModal')">Cancel</button>
+        <button type="submit" class="btn-primary">Save Entry</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Employee Modal -->
+<div class="modal-backdrop" id="employeeModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="empModalTitle">Add Employee</h2>
+      <button class="btn-outline btn-sm" onclick="closeModal('employeeModal')">✕</button>
+    </div>
+    <form onsubmit="saveEmployee(event)">
+      <input type="hidden" id="empEditId">
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="empName" required placeholder="e.g., Muhammad Usman">
+        </div>
+        <div class="form-group">
+          <label>Designation</label>
+          <input type="text" id="empDesig" placeholder="Site Engineer, Supervisor, Mason, Driver">
+        </div>
+        <div class="form-group">
+          <label>Monthly Salary (PKR)</label>
+          <input type="number" step="any" id="empSalary" value="0" required>
+        </div>
+        <div class="form-group">
+          <label>Phone</label>
+          <input type="text" id="empPhone" placeholder="03xx-xxxxxxx">
+        </div>
+        <div class="form-group">
+          <label>CNIC (Optional)</label>
+          <input type="text" id="empCnic" placeholder="xxxxx-xxxxxxx-x">
+        </div>
+        <div class="form-group">
+          <label>Company (Optional)</label>
+          <select id="empCompanyId"></select>
+        </div>
+        <div class="form-group">
+          <label>Assigned Site / Project</label>
+          <input type="text" id="empProject" placeholder="e.g., Head Office or Plot 400/28">
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="empStatus">
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-outline" onclick="closeModal('employeeModal')">Cancel</button>
+        <button type="submit" class="btn-primary">Save Employee</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Pay Salary / Advance Modal -->
+<div class="modal-backdrop" id="salaryModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="salModalTitle">Pay Salary / Advance</h2>
+      <button class="btn-outline btn-sm" onclick="closeModal('salaryModal')">✕</button>
+    </div>
+    <form onsubmit="saveSalaryPayment(event)">
+      <input type="hidden" id="salEmpId">
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Salary Month</label>
+          <input type="month" id="salMonth" required>
+        </div>
+        <div class="form-group">
+          <label>Payment Type</label>
+          <select id="salType">
+            <option value="Salary">Salary</option>
+            <option value="Advance / Kharchi">Advance / Kharchi</option>
+            <option value="Bonus / Overtime">Bonus / Overtime</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Amount (PKR)</label>
+          <input type="number" step="any" id="salAmount" required>
+        </div>
+        <div class="form-group">
+          <label>Payment Mode</label>
+          <select id="salMode">
+            <option value="Cash">Cash</option>
+            <option value="Online / Bank">Online / Bank</option>
+            <option value="Cheque">Cheque</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Payment Date</label>
+          <input type="date" id="salDate" required>
+        </div>
+        <div class="form-group">
+          <label>Notes</label>
+          <input type="text" id="salNotes" placeholder="Optional">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-outline" onclick="closeModal('salaryModal')">Cancel</button>
+        <button type="submit" class="btn-success">Record Salary Payment</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Add/Edit Vendor Modal -->
+<div class="modal-backdrop" id="vendorModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="vendorModalTitle">Add Vendor / Supplier</h2>
+      <button class="btn-outline btn-sm" onclick="closeModal('vendorModal')">✕</button>
+    </div>
+    <form onsubmit="saveVendor(event)">
+      <input type="hidden" id="vEditId">
+      <div class="modal-body">
+        <div class="form-group full">
+          <label>Vendor / Supplier Name</label>
+          <input type="text" id="vName" required placeholder="e.g., Bilal Steel Traders or Al-Madina Cement">
+        </div>
+        <div class="form-group">
+          <label>Material Category</label>
+          <input type="text" id="vCategory" list="vCatList" value="General Supplier">
+          <datalist id="vCatList">
+            <option value="Cement">
+            <option value="Steel / Sariya">
+            <option value="Crush / Bajri">
+            <option value="Sand / Rait">
+            <option value="Bricks / Blocks">
+            <option value="Electrical / Sanitary">
+            <option value="Hardware / Paint">
+            <option value="General Supplier">
+          </datalist>
+        </div>
+        <div class="form-group">
+          <label>Phone</label>
+          <input type="text" id="vPhone" placeholder="03xx-xxxxxxx">
+        </div>
+        <div class="form-group">
+          <label>Opening Udhaar Balance (PKR)</label>
+          <input type="number" step="any" id="vOpening" value="0">
+        </div>
+        <div class="form-group">
+          <label>Address</label>
+          <input type="text" id="vAddress" placeholder="Optional">
+        </div>
+        <div class="form-group full">
+          <label>Notes</label>
+          <input type="text" id="vNotes" placeholder="Optional">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-outline" onclick="closeModal('vendorModal')">Cancel</button>
+        <button type="submit" class="btn-primary">Save Vendor</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Vendor Purchase / Payment Modal -->
+<div class="modal-backdrop" id="vendorTxModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="vtxModalTitle">Record Material Purchase</h2>
+      <button class="btn-outline btn-sm" onclick="closeModal('vendorTxModal')">✕</button>
+    </div>
+    <form onsubmit="saveVendorTx(event)">
+      <input type="hidden" id="vtxType" value="PURCHASE">
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" id="vtxDate" required>
+        </div>
+        <div class="form-group">
+          <label>Bill / Challan / Cheque No</label>
+          <input type="text" id="vtxBillNo" placeholder="Optional">
+        </div>
+        <div class="form-group">
+          <label>Company (Site Owner)</label>
+          <select id="vtxCompanyId"></select>
+        </div>
+        <div class="form-group">
+          <label>Site / Project</label>
+          <input type="text" id="vtxProject" placeholder="e.g., Plot 400/28">
+        </div>
+        <div class="form-group vtx-purchase-only">
+          <label>Material Name</label>
+          <input type="text" id="vtxMaterial" placeholder="e.g., DG Cement, 60-Grade Steel">
+        </div>
+        <div class="form-group vtx-purchase-only">
+          <label>Unit</label>
+          <input type="text" id="vtxUnit" placeholder="Bags, Tons, Cft, Bricks">
+        </div>
+        <div class="form-group vtx-purchase-only">
+          <label>Qty</label>
+          <input type="number" step="any" id="vtxQty" value="0" oninput="calcVtxAmount()">
+        </div>
+        <div class="form-group vtx-purchase-only">
+          <label>Rate (PKR)</label>
+          <input type="number" step="any" id="vtxRate" value="0" oninput="calcVtxAmount()">
+        </div>
+        <div class="form-group">
+          <label>Total Amount (PKR)</label>
+          <input type="number" step="any" id="vtxAmount" required>
+        </div>
+        <div class="form-group">
+          <label>Payment Mode</label>
+          <select id="vtxMode">
+            <option value="Credit / Udhaar">Credit / Udhaar</option>
+            <option value="Cash">Cash</option>
+            <option value="Online / Bank">Online / Bank</option>
+            <option value="Cheque">Cheque</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label>Notes</label>
+          <input type="text" id="vtxNotes" placeholder="Optional details">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-outline" onclick="closeModal('vendorTxModal')">Cancel</button>
+        <button type="submit" class="btn-primary">Save Entry</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Account & Users Modal -->
+<div class="modal-backdrop" id="accountModal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h2>Account &amp; Contractor Logins</h2>
+      <button class="btn-outline btn-sm" onclick="closeModal('accountModal')">✕</button>
+    </div>
+    <div class="modal-body single-col">
+      <div style="padding:14px; border:1px solid var(--border); border-radius:8px;">
+        <strong>Change Your Password</strong>
+        <form onsubmit="changePassword(event)" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+          <input type="password" id="oldPw" placeholder="Current password" required style="flex:1;">
+          <input type="password" id="newPw" placeholder="New password (min 4 chars)" required style="flex:1;">
+          <button type="submit" class="btn-primary btn-sm">Update Password</button>
+        </form>
+      </div>
+
+      <div id="adminUsersSection" style="padding:14px; border:1px solid var(--border); border-radius:8px; display:none;">
+        <strong>Add Contractor / Staff Login</strong>
+        <form onsubmit="createUser(event)" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px; margin-top:10px; margin-bottom:14px;">
+          <input type="text" id="uName" placeholder="Username" required>
+          <input type="text" id="uFullName" placeholder="Full Name" required>
+          <input type="password" id="uPassword" placeholder="Password" required>
+          <select id="uRole">
+            <option value="contractor">Contractor</option>
+            <option value="admin">Admin</option>
+          </select>
+          <select id="uScope"></select>
+          <button type="submit" class="btn-success btn-sm">+ Create User</button>
+        </form>
+        <div class="table-wrap" style="box-shadow:none;">
+          <table>
+            <thead><tr><th>Username</th><th>Full Name</th><th>Role</th><th>Division Access</th><th class="center">Action</th></tr></thead>
+            <tbody id="usersTableBody"></tbody>
+          </table>
+        </div>
+        <form id="editUserForm" onsubmit="saveUserEdit(event)" style="display:none; margin-top:14px; padding:12px; background:var(--surface-alt); border:1px solid var(--border); border-radius:8px; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px;">
+          <input type="hidden" id="euId">
+          <input type="text" id="euFullName" placeholder="Full Name" required>
+          <select id="euRole">
+            <option value="contractor">Contractor</option>
+            <option value="admin">Admin</option>
+          </select>
+          <select id="euScope"></select>
+          <input type="password" id="euPassword" placeholder="New Password (optional)">
+          <div style="display:flex; gap:6px;">
+            <button type="submit" class="btn-primary btn-sm">Save</button>
+            <button type="button" class="btn-outline btn-sm" onclick="document.getElementById('editUserForm').style.display='none'">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-outline" onclick="closeModal('accountModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- end #appShell -->
+<div class="toast" id="toast"></div>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>

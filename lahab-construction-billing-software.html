@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lahab Construction — IPC & Billing Management Software</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --surface-alt: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --primary: #1e40af;
+    --primary-hover: #1d4ed8;
+    --primary-light: #eff6ff;
+    --success: #15803d;
+    --success-bg: #dcfce7;
+    --warning: #b45309;
+    --warning-bg: #fef3c7;
+    --info: #0369a1;
+    --info-bg: #e0f2fe;
+    --danger: #b91c1c;
+    --danger-bg: #fee2e2;
+    --radius: 8px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  body { background: var(--bg); color: var(--text); line-height: 1.5; }
+  
+  /* Header */
+  header {
+    background: #0f172a; color: #fff; padding: 16px 24px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+    position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  }
+  .brand h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; }
+  .brand p { font-size: 0.8rem; color: #94a3b8; }
+  .header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  
+  /* Buttons */
+  button {
+    cursor: pointer; border: 1px solid transparent; border-radius: 6px;
+    padding: 8px 14px; font-size: 0.85rem; font-weight: 600; transition: all 0.15s;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-secondary { background: #1e293b; color: #f8fafc; border-color: #334155; }
+  .btn-secondary:hover { background: #334155; }
+  .btn-outline { background: var(--surface); color: var(--text); border-color: var(--border); }
+  .btn-outline:hover { background: var(--surface-alt); }
+  .btn-danger { background: var(--danger-bg); color: var(--danger); }
+  .btn-danger:hover { background: #fecaca; }
+  .btn-sm { padding: 4px 8px; font-size: 0.78rem; }
+
+  /* Main Container */
+  .container { max-width: 1440px; margin: 0 auto; padding: 20px 24px; }
+
+  /* KPI Cards */
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px;
+  }
+  .kpi-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px 20px; box-shadow: var(--shadow);
+  }
+  .kpi-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); font-weight: 600; }
+  .kpi-value { font-size: 1.55rem; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .kpi-sub { font-size: 0.78rem; color: var(--text-muted); margin-top: 4px; }
+  .text-pending { color: var(--warning); }
+  .text-received { color: var(--success); }
+  .text-primary { color: var(--primary); }
+
+  /* Tabs & Filters */
+  .toolbar {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px 16px; margin-bottom: 16px; box-shadow: var(--shadow);
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tab {
+    padding: 7px 14px; border-radius: 6px; font-size: 0.85rem; font-weight: 600;
+    background: transparent; color: var(--text-muted); border: 1px solid transparent;
+  }
+  .tab:hover { background: var(--surface-alt); color: var(--text); }
+  .tab.active { background: var(--primary-light); color: var(--primary); border-color: #bfdbfe; }
+  
+  .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  input[type="text"], input[type="number"], input[type="date"], select {
+    padding: 7px 11px; border: 1px solid var(--border); border-radius: 6px;
+    font-size: 0.85rem; color: var(--text); background: var(--surface); outline: none;
+  }
+  input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(30,64,175,0.15); }
+
+  /* Summary Breakdown Cards */
+  .breakdown-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 20px;
+  }
+  .breakdown-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px 18px; box-shadow: var(--shadow); display: flex; justify-content: space-between; align-items: center;
+  }
+  .breakdown-title { font-weight: 700; font-size: 0.95rem; }
+  .breakdown-meta { font-size: 0.8rem; color: var(--text-muted); }
+  .breakdown-nums { text-align: right; font-variant-numeric: tabular-nums; }
+  .breakdown-nums div { font-size: 0.85rem; font-weight: 600; }
+
+  /* Data Table */
+  .table-wrap {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); overflow-x: auto;
+  }
+  table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem; }
+  thead { background: var(--surface-alt); border-bottom: 2px solid var(--border); }
+  th {
+    padding: 11px 14px; font-weight: 700; color: var(--text-muted); font-size: 0.78rem;
+    text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; cursor: pointer; user-select: none;
+  }
+  th:hover { color: var(--text); }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tbody tr:hover { background: #f8fafc; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .center { text-align: center; }
+
+  /* Badges */
+  .badge {
+    display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; white-space: nowrap;
+  }
+  .badge-received { background: var(--success-bg); color: var(--success); }
+  .badge-pending { background: var(--warning-bg); color: var(--warning); }
+  .badge-cheque { background: var(--info-bg); color: var(--info); }
+  .badge-cat { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+
+  /* Modal */
+  .modal-backdrop {
+    display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.55);
+    z-index: 200; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--surface); border-radius: 10px; width: 100%; max-width: 560px;
+    box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2); overflow: hidden;
+  }
+  .modal-header {
+    padding: 16px 20px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .modal-header h2 { font-size: 1.05rem; font-weight: 700; }
+  .modal-body { padding: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .form-group.full { grid-column: 1 / -1; }
+  .form-group label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
+  .modal-footer {
+    padding: 14px 20px; border-top: 1px solid var(--border); background: var(--surface-alt);
+    display: flex; justify-content: flex-end; gap: 10px;
+  }
+
+  /* Print Styles */
+  @media print {
+    header, .toolbar, .no-print { display: none !important; }
+    body { background: #fff; }
+    .container { padding: 0; max-width: 100%; }
+    .table-wrap { box-shadow: none; border: 1px solid #ccc; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>Lahab Construction — Billing & IPC Ledger</h1>
+    <p>Offline-Ready Receivable, Cheque & Project Billing Management System</p>
+  </div>
+  <div class="header-actions">
+    <button class="btn-primary" onclick="openModal()">+ New Bill / IPC</button>
+    <button class="btn-secondary" onclick="exportCSV()">Export CSV</button>
+    <button class="btn-secondary" onclick="window.print()">Print Report</button>
+    <button class="btn-secondary" onclick="resetData()" title="Restore original spreadsheet records">Reset Default Data</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- Top KPI Summary -->
+  <div class="kpi-grid" id="kpiGrid"></div>
+
+  <!-- Division Breakdown -->
+  <div class="breakdown-grid" id="breakdownGrid"></div>
+
+  <!-- Filter & Tab Toolbar -->
+  <div class="toolbar">
+    <div class="tabs" id="categoryTabs">
+      <button class="tab active" data-cat="ALL" onclick="setCategory('ALL')">All Divisions</button>
+      <button class="tab" data-cat="Lahab Construction (EV)" onclick="setCategory('Lahab Construction (EV)')">Lahab Construction (EV)</button>
+      <button class="tab" data-cat="Safari Homes" onclick="setCategory('Safari Homes')">Safari Homes</button>
+      <button class="tab" data-cat="Hayat Traders (Pine Villas)" onclick="setCategory('Hayat Traders (Pine Villas)')">Hayat Traders (Pine Villas)</button>
+    </div>
+    <div class="filters">
+      <input type="text" id="searchInput" placeholder="Search project, IPC#, cheque..." oninput="render()">
+      <select id="statusFilter" onchange="render()">
+        <option value="ALL">All Statuses</option>
+        <option value="Pending">Pending / Outstanding</option>
+        <option value="Cheque Issued">Cheque Issued</option>
+        <option value="Received">Received</option>
+      </select>
+      <select id="projectFilter" onchange="render()">
+        <option value="ALL">All Projects</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Main Table -->
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th onclick="sortBy('sr')">Sr#</th>
+          <th onclick="sortBy('category')">Division</th>
+          <th onclick="sortBy('project')">Project</th>
+          <th onclick="sortBy('ipc')">IPC #</th>
+          <th onclick="sortBy('ipcDate')">IPC Date</th>
+          <th onclick="sortBy('status')">Status</th>
+          <th onclick="sortBy('cheqNo')">Cheque / Ref</th>
+          <th onclick="sortBy('cheqDate')">Cheq / Rcvd Date</th>
+          <th class="num" onclick="sortBy('pendingAmount')">Pending Amount</th>
+          <th class="num" onclick="sortBy('receivedAmount')">Received Amount</th>
+          <th class="center no-print">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+      <tfoot id="tableFoot" style="background: var(--surface-alt); font-weight: 700;"></tfoot>
+    </table>
+  </div>
+</div>
+
+<!-- Add/Edit Modal -->
+<div class="modal-backdrop" id="billModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modalTitle">Add New IPC / Bill</h2>
+      <button class="btn-outline btn-sm" onclick="closeModal()">✕</button>
+    </div>
+    <form id="billForm" onsubmit="saveBill(event)">
+      <input type="hidden" id="editId">
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Division / Client</label>
+          <select id="fCategory" required>
+            <option value="Lahab Construction (EV)">Lahab Construction (EV)</option>
+            <option value="Safari Homes">Safari Homes</option>
+            <option value="Hayat Traders (Pine Villas)">Hayat Traders (Pine Villas)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Sr#</label>
+          <input type="text" id="fSr" placeholder="e.g., 100">
+        </div>
+        <div class="form-group">
+          <label>Project Code / Plot</label>
+          <input type="text" id="fProject" required placeholder="e.g., 400/28 or 76,77,78">
+        </div>
+        <div class="form-group">
+          <label>IPC #</label>
+          <input type="text" id="fIpc" placeholder="e.g., 12 or 15-17">
+        </div>
+        <div class="form-group">
+          <label>IPC Date</label>
+          <input type="date" id="fIpcDate">
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="fStatus" onchange="handleStatusChange()">
+            <option value="Pending">Pending</option>
+            <option value="Cheque Issued">Cheque Issued</option>
+            <option value="Received">Received</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Pending / Billed Amount</label>
+          <input type="number" step="any" id="fPending" value="0">
+        </div>
+        <div class="form-group">
+          <label>Received Amount</label>
+          <input type="number" step="any" id="fReceived" value="0">
+        </div>
+        <div class="form-group">
+          <label>Cheque No. / Payment Mode</label>
+          <input type="text" id="fCheqNo" placeholder="e.g., 70107450 or online Meezan">
+        </div>
+        <div class="form-group">
+          <label>Cheque / Received Date</label>
+          <input type="date" id="fCheqDate">
+        </div>
+        <div class="form-group full">
+          <label>Remarks / Notes</label>
+          <input type="text" id="fNotes" placeholder="Optional remarks">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-outline" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn-primary">Save Record</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+const INITIAL_DATA = [{"id": "LAH-1", "category": "Lahab Construction (EV)", "sr": "1", "project": "400/82", "ipc": "9", "ipcDate": "2026-12-30", "pendingAmount": 0.0, "receivedAmount": 184011.0, "status": "Cheque Issued", "rawStatus": "CHEQ", "cheqNo": "", "cheqDate": "2026-01-28", "notes": ""}, {"id": "LAH-2", "category": "Lahab Construction (EV)", "sr": "2", "project": "400/30", "ipc": "4", "ipcDate": "2026-12-30", "pendingAmount": 0.0, "receivedAmount": 186252.0, "status": "Received", "rawStatus": "Received online", "cheqNo": "", "cheqDate": "2026-02-20", "notes": ""}, {"id": "LAH-3", "category": "Lahab Construction (EV)", "sr": "3", "project": "35/52", "ipc": "15", "ipcDate": "2026-01-01", "pendingAmount": 0.0, "receivedAmount": 177972.0, "status": "Cheque Issued", "rawStatus": "CHEQ", "cheqNo": "", "cheqDate": "2026-01-30", "notes": ""}, {"id": "LAH-4", "category": "Lahab Construction (EV)", "sr": "4", "project": "35/52", "ipc": "16", "ipcDate": "2026-01-01", "pendingAmount": 0.0, "receivedAmount": 0.0, "status": "Pending", "rawStatus": "", "cheqNo": "", "cheqDate": "", "notes": ""}, {"id": "LAH-5", "category": "Lahab Construction (EV)", "sr": "5", "project": "35/52", "ipc": "17", "ipcDate": "2026-01-01", "pendingAmount": 0.0, "receivedAmount": 0.0, "status": "Pending", "rawStatus": "", "cheqNo": "", "cheqDate": "", "notes": ""}, {"id": "LAH-6", "category": "Lahab Construction (EV)", "sr": "6", "project": "35/43&35/44", "ipc": "15", "ipcDate": "2026-01-02", "pendingAmount": 0.0, "receivedAmount": 177972.0, "status": "Received", "rawStatus": "Received online", "cheqNo": "", "cheqDate": "2026-02-02", "notes": ""}, {"id": "LAH-7", "category": "Lahab Construction (EV)", "sr": "7", "project": "35/43&35/44", "ipc": "16", "ipcDate": "2026-01-02", "pendingAmount": 0.0, "receivedAmount": 177973.0, "status": "Received", "rawStatus": "", "cheqNo": "", "cheqDate": "2026-02-11", "notes": ""}, {"id": "LAH-8", "category": "Lahab Construction (EV)", "sr": "8", "project": "35/43&35/44", "ipc": "17", "ipcDate": "2026-01-02", "pendingAmount": 0.0, "receivedAmount": 0.0, "status": "Pending", "rawStatus": "", "cheqNo": "", "cheqDate": "", "notes": ""}, {"id": "LAH-9", "category": "Lahab Construction (EV)", "sr": "9", "project": "400/82A", "ipc": "10", "ipcDate": "2026-01-07", "pendingAmount": 0.0, "receivedAmount": 92006.0, "status": "Cheque Issued", "rawStatus": "cheq 68783241", "cheqNo": "68783241", "cheqDate": "2026-02-27", "notes": ""}, {"id": "LAH-10", "category": "Lahab Construction (EV)", "sr": "10", "project": "35/43&35/44", "ipc": "12", "ipcDate": "2026-01-12", "pendingAmount": 0.0, "receivedAmount": 177972.0, "status": "Received", "rawStatus": "Received online", "cheqNo": "", "cheqDate": "2026-02-06", "notes": ""}, {"id": "LAH-11", "category": "Lahab Construction (EV)", "sr": "11", "project": "35/39 TO 35/41", "ipc": "12", "ipcDate": "2026-01-15", "pendingAmount": 0.0, "receivedAmount": 271334.0, "status": "Received", "rawStatus": "Received", "cheqNo": "", "cheqDate": "2026-03-10", "notes": ""}, {"id": "LAH-12", "category": "Lahab Construction (EV)", "sr": "12", "project": "EXTRA WORK", "ipc": "", "ipcDate": "2026-01-16", "pendingAmount": 0.0, "receivedAmount": 84384.0, "status": "Cheque Issued", "rawStatus": "cheq 68783245", "cheqNo": "68783245", "cheqDate": "2026-03-04", "notes": ""}, {"id": "LAH-13", "category": "Lahab Construction (EV)", "sr": "13", "project": "400/90", "ipc": "5", "ipcDate": "2026-01-16", "pendingAmount": 0.0, "receivedAmount": 91010.0, "status": "Cheque Issued", "rawStatus": "cheq 68783242", "cheqNo": "68783242", "cheqDate": "2026-03-04", "notes": ""}, {"id": "LAH-14", "category": "Lahab Construction (EV)", "sr": "14", "project": "35/52", "ipc": "12", "ipcDate": "2026-01-16", "pendingAmount": 0.0, "receivedAmount": 88986.0, "status": "Cheque Issued", "rawStatus": "cheq 68783244", "cheqNo": "68783244", "cheqDate": "2026-03-04", "notes": ""}, {"id": "LAH-15", "category": "Lahab Construction (EV)", "sr": "15", "project": "400/30", "ipc": "5", "ipcDate": "2026-01-16", "pendingAmount": 0.0, "receivedAmount": 93126.0, "status": "Cheque Issued", "rawStatus": "cheq 68783243", "cheqNo": "68783243", "cheqDate": "2026-03-04", "notes": ""}, {"id": "LAH-16", "category": "Lahab Construction (EV)", "sr": "16", "project": "35/39 TO 35/41", "ipc": "13", "ipcDate": "2026-01-21", "pendingAmount": 0.0, "receivedAmount": 271334.0, "status": "Received", "rawStatus": "received online", "cheqNo": "68783254", "cheqDate": "2026-03-02", "notes": ""}, {"id": "LAH-17", "category": "Lahab Construction (EV)", "sr": "17", "project": "400/82A", "ipc": "15", "ipcDate": "2026-01-21", "pendingAmount": 0.0, "receivedAmount": 92006.0, "status": "Cheque Issued", "rawStatus": "cheq 68783247", "cheqNo": "68783247", "cheqDate": "2026-03-03", "notes": "ok"}, {"id": "LAH-18", "category": "Lahab Construction (EV)", "sr": "18", "project": "35/43&35/44", "ipc": "13", "ipcDate": "2026-01-21", "pendingAmount": 0.0, "receivedAmount": 177972.0, "status": "Cheque Issued", "rawStatus": "cheq 68783250", "cheqNo": "68783250", "cheqDate": "2026-02-16", "notes": ""}, {"id": "LAH-19", "category": "Lahab Construction (EV)", "sr": "19", "project": "414/21", "ipc": "4", "ipcDate": "2026-01-26", "pendingAmount": 0.0, "receivedAmount": 318409.0, "status": "Received", "rawStatus": "Received", "cheqNo": "", "cheqDate": "2026-03-02", "notes": ""}, {"id": "LAH-20", "category": "Lahab Construction (EV)", "sr": "20", "project": "414/21", "ipc": "5", "ipcDate": "2026-01-26", "pendingAmount": 0.0, "receivedAmount": 106136.0, "status": "Received", "rawStatus": "Received", "cheqNo": "", "cheqDate": "2026-01-07", "notes": ""}, {"id": "LAH-21", "category": "Lahab Construction (EV)", "sr": "21", "project": "400/28", "ipc": "2", "ipcDate": "2026-01-27", "pendingAmount": 0.0, "receivedAmount": 127177.0, "status": "Cheque Issued", "rawStatus": "cheq 68783252", "cheqNo": "68783252", "cheqDate": "2026-02-25", "notes": ""}, {"id": "LAH-22", "category": "Lahab Construction (EV)", "sr": "22", "project": "35/52", "ipc": "13", "ipcDate": "2026-01-27", "pendingAmount": 0.0, "receivedAmount": 88986.0, "status": "Cheque Issued", "rawStatus": "cheq 68783253", "cheqNo": "68783253", "cheqDate": "2026-03-04", "notes": ""}, {"id": "LAH-23", "category": "Lahab Construction (EV)", "sr": "23", "project": "EXTRA WORK", "ipc": "", "ipcDate": "2026-01-28", "pendingAmount": 0.0, "receivedAmount": 87500.0, "status": "Received", "rawStatus": "Received 70107446", "cheqNo": "70107446", "cheqDate": "2026-04-05", "notes": ""}, {"id": "LAH-24", "category": "Lahab Construction (EV)", "sr": "24", "project": "40/57", "ipc": "6", "ipcDate": "2026-01-29", "pendingAmount": 0.0, "receivedAmount": 212273.0, "status": "Cheque Issued", "rawStatus": "Cheq 68783249", "cheqNo": "68783249", "cheqDate": "2026-02-16", "notes": ""}, {"id": "LAH-25", "category": "Lahab Construction (EV)", "sr": "25", "project": "400/90", "ipc": "6", "ipcDate": "2026-01-29", "pendingAmount": 0.0, "receivedAmount": 182019.0, "status": "Cheque Issued", "rawStatus": "cheq 68783248", "cheqNo": "68783248", "cheqDate": "2026-02-23", "notes": ""}, {"id": "LAH-26", "category": "Lahab Construction (EV)", "sr": "26", "project": "400/30", "ipc": "6", "ipcDate": "2026-01-29", "pendingAmount": 0.0, "receivedAmount": 186252.0, "status": "Received", "rawStatus": "Received online", "cheqNo": "", "cheqDate": "2026-03-12", "notes": ""}, {"id": "LAH-27", "category": "Lahab Construction (EV)", "sr": "27", "project": "35/43 & 35/44", "ipc": "14", "ipcDate": "2026-01-29", "pendingAmount": 0.0, "receivedAmount": 177972.0, "status": "Cheque Issued", "rawStatus": "Cheq 68783246", "cheqNo": "68783246", "cheqDate": "2026-02-16", "notes": ""}, {"id": "LAH-28", "category": "Lahab Construction (EV)", "sr": "28", "project": "35/52", "ipc": "14", "ipcDate": "2026-02-02", "pendingAmount": 0.0, "receivedAmount": 88986.0, "status": "Cheque Issued", "rawStatus": "cheq 66252296", "cheqNo": "66252296", "cheqDate": "2026-03-04", "notes": ""}, {"id": "LAH-29", "category": "Lahab Construction (EV)", "sr": "29", "project": "400/82A", "ipc": "16,17", "ipcDate": "2026-02-02", "pendingAmount": 0.0, "receivedAmount": 92006.0, "status": "Cheque Issued", "rawStatus": "cheq 66252294", "cheqNo": "66252294", "cheqDate": "2026-02-13", "notes": ""}, {"id": "LAH-30", "category": "Lahab Construction (EV)", "sr": "30", "project": "35/39 to 35/41", "ipc": "14", "ipcDate": "2026-02-03", "pendingAmount": 0.0, "receivedAmount": 271334.0, "status": "Received", "rawStatus": "Received", "cheqNo": "", "cheqDate": "2026-03-12", "notes": ""}, {"id": "LAH-31", "category": "Lahab Construction (EV)", "sr": "31", "project": "35/52", "ipc": "18A", "ipcDate": "2026-02-03", "pendingAmount": 0.0, "receivedAmount": 44493.0, "status": "Cheque Issued", "rawStatus": "cheq 66252297", "cheqNo": "66252297", "cheqDate": "2026-03-03", "notes": "ok"}, {"id": "LAH-32", "category": "Lahab Construction (EV)", "sr": "32", "project": "35/43,35/44", "ipc": "18A", "ipcDate": "2026-02-03", "pendingAmount": 0.0, "receivedAmount": 88986.0, "status": "Cheque Issued", "rawStatus": "cheq 66252295", "cheqNo": "66252295", "cheqDate": "2026-03-04", "notes": ""}, {"id": "LAH-33", "category": "Lahab Construction (EV)", "sr": "33", "project": "EXTRA WORK", "ipc": "cash", "ipcDate": "2026-02-12", "pendingAmount": 0.0, "receivedAmount": 35100.0, "status": "Received", "rawStatus": "received cash", "cheqNo": "", "cheqDate": "2026-02-26", "notes": ""}, {"id": "LAH-34", "category": "Lahab Construction (EV)", "sr": "34", "project": "EXTRA WORK", "ipc": "cash", "ipcDate": "2026-02-12", "pendingAmount": 0.0, "receivedAmount": 28020.0, "status": "Received", "rawStatus": "received cash", "cheqNo": "", "cheqDate": "2026-03-10", "notes": ""}, {"id": "LAH-35", "category": "Lahab Construction (EV)", "sr": "35", "project": "EXTRA WORK", "ipc": "cash", "ipcDate": "2026-02-12", "pendingAmount": 0.0, "receivedAmount": 28760.0, "status": "Received", "rawStatus": "Received cash", "cheqNo": "", "cheqDate": "2026-03-04", "notes": ""}, {"id": "LAH-36", "category": "Lahab Construction (EV)", "sr": "36", "project": "400/90", "ipc": "7", "ipcDate": "2026-02-16", "pendingAmount": 0.0, "receivedAmount": 182019.0, "status": "Received", "rawStatus": "Received online", "cheqNo": "", "cheqDate": "2026-02-23", "notes": ""}, {"id": "LAH-37", "category": "Lahab Construction (EV)", "sr": "37", "project": "400/30", "ipc": "7", "ipcDate": "2026-02-16", "pendingAmount": 0.0, "receivedAmount": 186252.0, "status": "Cheque Issued", "rawStatus": "cheq 70107439", "cheqNo": "70107439", "cheqDate": "2026-04-10", "notes": ""}, {"id": "LAH-38", "category": "Lahab Construction (EV)", "sr": "38", "project": "400/28", "ipc": "3", "ipcDate": "2026-02-13", "pendingAmount": 0.0, "receivedAmount": 86591.0, "status": "Cheque Issued", "rawStatus": "Cheq 70107450", "cheqNo": "70107450", "cheqDate": "2026-05-06", "notes": ""}, {"id": "LAH-39", "category": "Lahab Construction (EV)", "sr": "39", "project": "35/39 to 35/41", "ipc": "18A", "ipcDate": "2026-02-13", "pendingAmount": 0.0, "receivedAmount": 135667.0, "status": "Received", "rawStatus": "Received online", "cheqNo": "", "cheqDate": "2026-03-02", "notes": ""}, {"id": "LAH-40", "category": "Lahab Construction (EV)", "sr": "40", "project": "400/82A", "ipc": "13,14", "ipcDate": "2026-02-13", "pendingAmount": 0.0, "receivedAmount": 184011.0, "status": "Cheque Issued", "rawStatus": "cheq 70107453", "cheqNo": "70107453", "cheqDate": "2026-04-13", "notes": ""}, {"id": "LAH-41", "category": "Lahab Construction (EV)", "sr": "41", "project": "35/52", "ipc": "18B", "ipcDate": "2026-03-04", "pendingAmount": 0.0, "receivedAmount": 44493.0, "status": "Cheque Issued", "rawStatus": "cheq 70107445", "cheqNo": "70107445", "cheqDate": "2026-04-09", "notes": ""}, {"id": "LAH-42", "category": "Lahab Construction (EV)", "sr": "42", "project": "400/82A", "ipc": "12", "ipcDate": "2026-02-19", "pendingAmount": 0.0, "receivedAmount": 92006.0, "status": "Cheque Issued", "rawStatus": "cheq 70107451", "cheqNo": "70107451", "cheqDate": "2026-05-08", "notes": ""}, {"id": "LAH-43", "category": "Lahab Construction (EV)", "sr": "43", "project": "35/39 to 35/41", "ipc": "18B", "ipcDate": "2026-02-19", "pendingAmount": 0.0, "receivedAmount": 135667.0, "status": "Cheque Issued", "rawStatus": "cheq 70107455", "cheqNo": "70107455", "cheqDate": "2026-04-15", "notes": ""}, {"id": "LAH-44", "category": "Lahab Construction (EV)", "sr": "44", "project": "400/82A", "ipc": "11", "ipcDate": "2026-02-23", "pendingAmount": 0.0, "receivedAmount": 92006.0, "status": "Cheque Issued", "rawStatus": "cheq 70107454", "cheqNo": "70107454", "cheqDate": "2026-05-08", "notes": ""}, {"id": "LAH-45", "category": "Lahab Construction (EV)", "sr": "45", "project": "400/57", "ipc": "7", "ipcDate": "2026-02-23", "pendingAmount": 0.0, "receivedAmount": 212273.0, "status": "Received", "rawStatus": "Received", "cheqNo": "", "cheqDate": "2026-04-07", "notes": ""}, {"id": "LAH-46", "category": "Lahab Construction (EV)", "sr": "46", "project": "400/82A", "ipc": "18A", "ipcDate": "2026-02-23", "pendingAmount": 0.0, "receivedAmount": 46003.0, "status": "Received", "rawStatus": "Received 70107550", "cheqNo": "70107550", "cheqDate": "2026-05-06", "notes": ""}, {"id": "LAH-47", "category": "Lahab Construction (EV)", "sr": "47", "project": "414/21", "ipc": "6", "ipcDate": "2026-02-26", "pendingAmount": 0.0, "receivedAmount": 212273.0, "status": "Received", "rawStatus": "Received", "cheqNo": "", "cheqDate": "2026-04-06", "notes": ""}, {"id": "LAH-48", "category": "Lahab Construction (EV)", "sr": "48", "project": "35/39 to 35/41", "ipc": "18B", "ipcDate": "2026-03-04", "pendingAmount": 0.0, "receivedAmount": 135667.0, "status": "Received", "rawStatus": "Received 70107444", "cheqNo": "70107444", "cheqDate": "2026-04-17", "notes": ""}, {"id": "LAH-49", "category": "Lahab Construction (EV)", "sr": "49", "project": "35/43 & 35/44", "ipc": "18B", "ipcDate": "2026-03-04", "pendingAmount": 0.0, "receivedAmount": 88986.0, "status": "Cheque Issued", "rawStatus": "cheq 70107443", "cheqNo": "70107443", "cheqDate": "2026-04-09", "notes": ""}, {"id": "LAH-50", "category": "Lahab Construction (EV)", "sr": "50", "project": "400/82A", "ipc": "18B", "ipcDate": "2026-04-06", "pendingAmount": 0.0, "receivedAmount": 46003.0, "status": "Received", "rawStatus": "Received", "cheqNo": "", "cheqDate": "2026-04-30", "notes": ""}, {"id": "LAH-51", "category": "Lahab Construction (EV)", "sr": "51", "project": "400/57", "ipc": "8", "ipcDate": "2026-03-04", "pendingAmount": 0.0, "receivedAmount": 109408.0, "status": "Received", "rawStatus": "Received", "cheqNo": "", "cheqDate": "2026-04-30", "notes": ""}, {"id": "LAH-52", "category": "Lahab Construction (EV)", "sr": "52", "project": "400/90", "ipc": "8", "ipcDate": "2026-03-04", "pendingAmount": 0.0, "receivedAmount": 94282.0, "status": "Received", "rawStatus": "Received 70107441", "cheqNo": "70107441", "cheqDate": "2026-04-05", "notes": ""}, {"id": "LAH-53", "category": "Lahab Construction (EV)", "sr": "53", "project": "400/30", "ipc": "8", "ipcDate": "2026-03-04", "pendingAmount": 0.0, "receivedAmount": 96398.0, "status": "Received", "rawStatus": "Received 70107440", "cheqNo": "70107440", "cheqDate": "2026-04-05", "notes": ""}, {"id": "LAH-54", "category": "Lahab Construction (EV)", "sr": "54", "project": "414/21", "ipc": "7,8", "ipcDate": "2026-04-07", "pendingAmount": 0.0, "receivedAmount": 318409.0, "status": "Received", "rawStatus": "Rcvd Online", "cheqNo": "", "cheqDate": "2026-04-22", "notes": ""}, {"id": "LAH-55", "category": "Lahab Construction (EV)", "sr": "55", "project": "400/28", "ipc": "4", "ipcDate": "2026-04-05", "pendingAmount": 0.0, "receivedAmount": 213767.0, "status": "Received", "rawStatus": "Rcvd ONLINE", "cheqNo": "", "cheqDate": "2026-05-25", "notes": ""}, {"id": "LAH-56", "category": "Lahab Construction (EV)", "sr": "56", "project": "400/28", "ipc": "5", "ipcDate": "2026-04-05", "pendingAmount": 0.0, "receivedAmount": 106883.0, "status": "Received", "rawStatus": "Rcvd ONLINE", "cheqNo": "", "cheqDate": "2026-06-22", "notes": ""}, {"id": "LAH-57", "category": "Lahab Construction (EV)", "sr": "57", "project": "24/56", "ipc": "2", "ipcDate": "2026-05-05", "pendingAmount": 0.0, "receivedAmount": 108910.0, "status": "Received", "rawStatus": "Rcvd ONLINE", "cheqNo": "", "cheqDate": "2026-07-02", "notes": ""}, {"id": "LAH-58", "category": "Lahab Construction (EV)", "sr": "58", "project": "400/30", "ipc": "9", "ipcDate": "2026-04-20", "pendingAmount": 0.0, "receivedAmount": 186252.0, "status": "Received", "rawStatus": "Received 56652199", "cheqNo": "56652199", "cheqDate": "2026-05-07", "notes": ""}, {"id": "LAH-59", "category": "Lahab Construction (EV)", "sr": "59", "project": "400/57", "ipc": "9", "ipcDate": "2026-05-05", "pendingAmount": 0.0, "receivedAmount": 212273.0, "status": "Received", "rawStatus": "Rcvd ONLINE", "cheqNo": "", "cheqDate": "2026-05-25", "notes": ""}, {"id": "LAH-60", "category": "Lahab Construction (EV)", "sr": "60", "project": "400/90", "ipc": "9", "ipcDate": "2026-05-11", "pendingAmount": 0.0, "receivedAmount": 182019.0, "status": "Received", "rawStatus": "Rcvd ONLINE", "cheqNo": "", "cheqDate": "2026-05-18", "notes": ""}, {"id": "LAH-61", "category": "Lahab Construction (EV)", "sr": "61", "project": "400/30", "ipc": "10,11", "ipcDate": "2026-05-12", "pendingAmount": 0.0, "receivedAmount": 186252.0, "status": "Received", "rawStatus": "Rcvd ONLINE", "cheqNo": "", "cheqDate": "2026-05-20", "notes": ""}, {"id": "LAH-62", "category": "Lahab Construction (EV)", "sr": "62", "project": "400/57", "ipc": "10,11", "ipcDate": "2026-05-19", "pendingAmount": 0.0, "receivedAmount": 212273.0, "status": "Received", "rawStatus": "Rcvd ONLINE", "cheqNo": "", "cheqDate": "2026-05-25", "notes": ""}, {"id": "LAH-63", "category": "Lahab Construction (EV)", "sr": "63", "project": "400/90", "ipc": "10,11", "ipcDate": "2026-06-02", "pendingAmount": 0.0, "receivedAmount": 182019.0, "status": "Received", "rawStatus": "Rcvd ONLINE", "cheqNo": "", "cheqDate": "2026-06-23", "notes": ""}, {"id": "LAH-64", "category": "Lahab Construction (EV)", "sr": "64", "project": "24/56", "ipc": "3", "ipcDate": "2026-06-08", "pendingAmount": 0.0, "receivedAmount": 108910.0, "status": "Received", "rawStatus": "Rcvd Online", "cheqNo": "", "cheqDate": "2026-07-03", "notes": ""}, {"id": "LAH-65", "category": "Lahab Construction (EV)", "sr": "65", "project": "400/30", "ipc": "13", "ipcDate": "2026-06-16", "pendingAmount": 0.0, "receivedAmount": 93126.0, "status": "Received", "rawStatus": "Rcvd online", "cheqNo": "", "cheqDate": "2026-07-10", "notes": ""}, {"id": "LAH-66", "category": "Lahab Construction (EV)", "sr": "66", "project": "400/133", "ipc": "2", "ipcDate": "2026-06-16", "pendingAmount": 0.0, "receivedAmount": 134421.0, "status": "Received", "rawStatus": "Rcvd Online", "cheqNo": "", "cheqDate": "2026-07-06", "notes": ""}, {"id": "LAH-67", "category": "Lahab Construction (EV)", "sr": "67", "project": "400/112", "ipc": "2", "ipcDate": "2026-06-16", "pendingAmount": 0.0, "receivedAmount": 134421.0, "status": "Received", "rawStatus": "Rcvd Online", "cheqNo": "", "cheqDate": "2026-07-09", "notes": ""}, {"id": "LAH-68", "category": "Lahab Construction (EV)", "sr": "68", "project": "400/30", "ipc": "15,16,17", "ipcDate": "2026-06-17", "pendingAmount": 0.0, "receivedAmount": 186252.0, "status": "Received", "rawStatus": "Rcvd Online", "cheqNo": "", "cheqDate": "2026-07-27", "notes": ""}, {"id": "LAH-69", "category": "Lahab Construction (EV)", "sr": "69", "project": "400/30", "ipc": "12", "ipcDate": "2026-06-22", "pendingAmount": 0.0, "receivedAmount": 93126.0, "status": "Received", "rawStatus": "Rcvd Online", "cheqNo": "", "cheqDate": "2026-07-24", "notes": ""}, {"id": "LAH-70", "category": "Lahab Construction (EV)", "sr": "70", "project": "414/21", "ipc": "9", "ipcDate": "2026-06-22", "pendingAmount": 0.0, "receivedAmount": 212273.0, "status": "Received", "rawStatus": "Rcvd Online", "cheqNo": "", "cheqDate": "2026-08-05", "notes": ""}, {"id": "LAH-71", "category": "Lahab Construction (EV)", "sr": "71", "project": "400/28", "ipc": "6", "ipcDate": "2026-06-22", "pendingAmount": 0.0, "receivedAmount": 213767.0, "status": "Received", "rawStatus": "Rcvd Online", "cheqNo": "", "cheqDate": "2026-08-06", "notes": ""}, {"id": "LAH-72", "category": "Lahab Construction (EV)", "sr": "72", "project": "EXTRA WORK", "ipc": "24/56", "ipcDate": "2026-06-22", "pendingAmount": 0.0, "receivedAmount": 161030.0, "status": "Received", "rawStatus": "Rcvd Online", "cheqNo": "", "cheqDate": "2026-07-07", "notes": ""}, {"id": "LAH-73", "category": "Lahab Construction (EV)", "sr": "73", "project": "400/30", "ipc": "14,18A", "ipcDate": "2026-06-29", "pendingAmount": 0.0, "receivedAmount": 139689.0, "status": "Received", "rawStatus": "Rcvd Online", "cheqNo": "", "cheqDate": "2026-07-23", "notes": ""}, {"id": "LAH-74", "category": "Lahab Construction (EV)", "sr": "74", "project": "400/30", "ipc": "18B", "ipcDate": "2026-06-30", "pendingAmount": 0.0, "receivedAmount": 43563.0, "status": "Received", "rawStatus": "Rcvd Online", "cheqNo": "", "cheqDate": "2026-08-27", "notes": ""}, {"id": "LAH-75", "category": "Lahab Construction (EV)", "sr": "75", "project": "24/56", "ipc": "4", "ipcDate": "2026-07-07", "pendingAmount": 0.0, "receivedAmount": 217819.0, "status": "Received", "rawStatus": "Rcvd Online", "cheqNo": "", "cheqDate": "2026-07-31", "notes": ""}, {"id": "LAH-76", "category": "Lahab Construction (EV)", "sr": "76", "project": "24/56", "ipc": "5", "ipcDate": "2026-07-07", "pendingAmount": 0.0, "receivedAmount": 108910.0, "status": "Received", "rawStatus": "Rcvd online", "cheqNo": "", "cheqDate": "2026-07-15", "notes": ""}, {"id": "LAH-77", "category": "Lahab Construction (EV)", "sr": "77", "project": "Extra Work", "ipc": "400/30", "ipcDate": "2026-07-10", "pendingAmount": 0.0, "receivedAmount": 106150.0, "status": "Received", "rawStatus": "Rcvd Online", "cheqNo": "", "cheqDate": "2026-07-14", "notes": ""}, {"id": "LAH-78", "category": "Lahab Construction (EV)", "sr": "78", "project": "400/28", "ipc": "10", "ipcDate": "2026-07-17", "pendingAmount": 0.0, "receivedAmount": 106136.0, "status": "Received", "rawStatus": "Rcvd Online", "cheqNo": "", "cheqDate": "2026-07-29", "notes": ""}, {"id": "LAH-79", "category": "Lahab Construction (EV)", "sr": "79", "project": "400/112", "ipc": "3", "ipcDate": "2026-07-24", "pendingAmount": 0.0, "receivedAmount": 134421.0, "status": "Received", "rawStatus": "Rcvd Online", "cheqNo": "", "cheqDate": "2026-08-12", "notes": ""}, {"id": "LAH-80", "category": "Lahab Construction (EV)", "sr": "80", "project": "400/133", "ipc": "3", "ipcDate": "2026-07-24", "pendingAmount": 0.0, "receivedAmount": 134421.0, "status": "Received", "rawStatus": "Rcvd Online", "cheqNo": "", "cheqDate": "2026-08-12", "notes": ""}, {"id": "LAH-81", "category": "Lahab Construction (EV)", "sr": "81", "project": "24/56", "ipc": "6", "ipcDate": "2026-07-30", "pendingAmount": 0.0, "receivedAmount": 217819.0, "status": "Received", "rawStatus": "Rcvd Online", "cheqNo": "", "cheqDate": "2026-08-17", "notes": ""}, {"id": "LAH-82", "category": "Lahab Construction (EV)", "sr": "82", "project": "400/28", "ipc": "7,8", "ipcDate": "2026-08-04", "pendingAmount": 0.0, "receivedAmount": 323922.0, "status": "Received", "rawStatus": "Rcvd Online", "cheqNo": "", "cheqDate": "2026-08-17", "notes": ""}, {"id": "LAH-83", "category": "Lahab Construction (EV)", "sr": "83", "project": "400/28", "ipc": "9", "ipcDate": "2026-08-11", "pendingAmount": 0.0, "receivedAmount": 213767.0, "status": "Received", "rawStatus": "Rcvd Online", "cheqNo": "", "cheqDate": "2026-09-04", "notes": ""}, {"id": "LAH-84", "category": "Lahab Construction (EV)", "sr": "84", "project": "414/21", "ipc": "11", "ipcDate": "2026-08-11", "pendingAmount": 0.0, "receivedAmount": 106136.0, "status": "Received", "rawStatus": "Rcvd Online", "cheqNo": "", "cheqDate": "2026-09-11", "notes": ""}, {"id": "LAH-85", "category": "Lahab Construction (EV)", "sr": "85", "project": "400/28", "ipc": "10", "ipcDate": "2026-08-20", "pendingAmount": 0.0, "receivedAmount": 106883.0, "status": "Received", "rawStatus": "Rcvd online", "cheqNo": "", "cheqDate": "2026-09-08", "notes": ""}, {"id": "LAH-86", "category": "Lahab Construction (EV)", "sr": "86", "project": "400/28", "ipc": "11", "ipcDate": "2026-08-24", "pendingAmount": 0.0, "receivedAmount": 106883.0, "status": "Received", "rawStatus": "Rcvd online", "cheqNo": "", "cheqDate": "2026-09-02", "notes": ""}, {"id": "LAH-87", "category": "Lahab Construction (EV)", "sr": "87", "project": "400/133", "ipc": "3,4", "ipcDate": "2026-09-02", "pendingAmount": 0.0, "receivedAmount": 268842.0, "status": "Received", "rawStatus": "Rcvd online", "cheqNo": "", "cheqDate": "2026-09-09", "notes": ""}, {"id": "LAH-88", "category": "Lahab Construction (EV)", "sr": "88", "project": "24/56", "ipc": "7,8", "ipcDate": "2026-09-02", "pendingAmount": 0.0, "receivedAmount": 326729.0, "status": "Received", "rawStatus": "Rcvd online", "cheqNo": "", "cheqDate": "2026-09-10", "notes": ""}, {"id": "LAH-89", "category": "Lahab Construction (EV)", "sr": "89", "project": "400/133", "ipc": "5", "ipcDate": "2026-09-08", "pendingAmount": 0.0, "receivedAmount": 134421.0, "status": "Received", "rawStatus": "Rcvd online", "cheqNo": "", "cheqDate": "2026-09-22", "notes": ""}, {"id": "LAH-90", "category": "Lahab Construction (EV)", "sr": "90", "project": "400/112", "ipc": "4,5", "ipcDate": "2026-09-08", "pendingAmount": 0.0, "receivedAmount": 403263.0, "status": "Received", "rawStatus": "Rcvd online", "cheqNo": "", "cheqDate": "2026-10-01", "notes": ""}, {"id": "LAH-91", "category": "Lahab Construction (EV)", "sr": "91", "project": "24/56", "ipc": "9", "ipcDate": "2026-09-23", "pendingAmount": 0.0, "receivedAmount": 217819.0, "status": "Received", "rawStatus": "Rcvd online", "cheqNo": "", "cheqDate": "2026-11-13", "notes": ""}, {"id": "LAH-92", "category": "Lahab Construction (EV)", "sr": "92", "project": "24/56", "ipc": "10", "ipcDate": "2026-10-05", "pendingAmount": 0.0, "receivedAmount": 108910.0, "status": "Received", "rawStatus": "Rcvd online", "cheqNo": "", "cheqDate": "2026-10-15", "notes": ""}, {"id": "LAH-93", "category": "Lahab Construction (EV)", "sr": "93", "project": "400/130", "ipc": "2", "ipcDate": "2026-10-05", "pendingAmount": 0.0, "receivedAmount": 134421.0, "status": "Received", "rawStatus": "Rcvd online", "cheqNo": "", "cheqDate": "2026-10-13", "notes": ""}, {"id": "LAH-94", "category": "Lahab Construction (EV)", "sr": "94", "project": "400/112", "ipc": "6", "ipcDate": "2026-10-12", "pendingAmount": 0.0, "receivedAmount": 268842.0, "status": "Received", "rawStatus": "Rcvd online", "cheqNo": "", "cheqDate": "2026-11-11", "notes": ""}, {"id": "LAH-95", "category": "Lahab Construction (EV)", "sr": "95", "project": "400/133", "ipc": "6", "ipcDate": "2026-10-12", "pendingAmount": 268842.0, "receivedAmount": 0.0, "status": "Pending", "rawStatus": "", "cheqNo": "", "cheqDate": "", "notes": ""}, {"id": "LAH-96", "category": "Lahab Construction (EV)", "sr": "96", "project": "24/56", "ipc": "11", "ipcDate": "2026-10-12", "pendingAmount": 0.0, "receivedAmount": 108910.0, "status": "Received", "rawStatus": "Rcvd online", "cheqNo": "", "cheqDate": "2026-10-20", "notes": ""}, {"id": "LAH-97", "category": "Lahab Construction (EV)", "sr": "97", "project": "400/130", "ipc": "3", "ipcDate": "2026-10-21", "pendingAmount": 0.0, "receivedAmount": 134421.0, "status": "Received", "rawStatus": "Rcvd online", "cheqNo": "", "cheqDate": "2026-11-03", "notes": ""}, {"id": "LAH-98", "category": "Lahab Construction (EV)", "sr": "98", "project": "24/56", "ipc": "15-17", "ipcDate": "2026-11-03", "pendingAmount": 217819.0, "receivedAmount": 0.0, "status": "Pending", "rawStatus": "", "cheqNo": "", "cheqDate": "", "notes": ""}, {"id": "LAH-99", "category": "Lahab Construction (EV)", "sr": "99", "project": "400/28", "ipc": "15-17", "ipcDate": "2026-11-04", "pendingAmount": 213767.0, "receivedAmount": 0.0, "status": "Pending", "rawStatus": "", "cheqNo": "", "cheqDate": "", "notes": ""}, {"id": "SAF-1", "category": "Safari Homes", "sr": "1", "project": "76,77,78", "ipc": "2", "ipcDate": "2026-03-04", "pendingAmount": 0.0, "receivedAmount": 274281.0, "status": "Received", "rawStatus": "Received", "cheqNo": "70107611,12", "cheqDate": "2026-04-29", "notes": ""}, {"id": "SAF-2", "category": "Safari Homes", "sr": "2", "project": "73,74", "ipc": "2", "ipcDate": "2026-03-04", "pendingAmount": 0.0, "receivedAmount": 182854.0, "status": "Received", "rawStatus": "Received", "cheqNo": "70107614", "cheqDate": "2026-04-27", "notes": ""}, {"id": "SAF-3", "category": "Safari Homes", "sr": "3", "project": "67", "ipc": "2", "ipcDate": "2026-03-04", "pendingAmount": 0.0, "receivedAmount": 91427.0, "status": "Received", "rawStatus": "Received", "cheqNo": "56652197", "cheqDate": "2026-05-05", "notes": ""}, {"id": "SAF-4", "category": "Safari Homes", "sr": "4", "project": "62", "ipc": "2", "ipcDate": "2026-03-04", "pendingAmount": 0.0, "receivedAmount": 91427.0, "status": "Received", "rawStatus": "Received", "cheqNo": "70107613", "cheqDate": "2026-05-05", "notes": ""}, {"id": "SAF-5", "category": "Safari Homes", "sr": "5", "project": "59", "ipc": "2", "ipcDate": "2026-03-04", "pendingAmount": 0.0, "receivedAmount": 91427.0, "status": "Received", "rawStatus": "Received", "cheqNo": "56652198", "cheqDate": "2026-05-08", "notes": ""}, {"id": "SAF-6", "category": "Safari Homes", "sr": "6", "project": "67", "ipc": "3", "ipcDate": "2026-07-20", "pendingAmount": 0.0, "receivedAmount": 91427.0, "status": "Received", "rawStatus": "Received", "cheqNo": "online Meezan", "cheqDate": "2026-07-29", "notes": ""}, {"id": "SAF-7", "category": "Safari Homes", "sr": "7", "project": "62", "ipc": "3", "ipcDate": "2026-07-28", "pendingAmount": 0.0, "receivedAmount": 91427.0, "status": "Received", "rawStatus": "Received", "cheqNo": "online Meezan", "cheqDate": "2026-08-10", "notes": ""}, {"id": "SAF-8", "category": "Safari Homes", "sr": "8", "project": "73 & 74", "ipc": "3", "ipcDate": "2026-07-30", "pendingAmount": 0.0, "receivedAmount": 182854.0, "status": "Received", "rawStatus": "Received", "cheqNo": "online Meezan", "cheqDate": "2026-08-15", "notes": ""}, {"id": "SAF-9", "category": "Safari Homes", "sr": "9", "project": "91", "ipc": "2", "ipcDate": "2026-08-17", "pendingAmount": 0.0, "receivedAmount": 91427.0, "status": "Received", "rawStatus": "Received", "cheqNo": "online Meezan", "cheqDate": "2026-08-27", "notes": ""}, {"id": "SAF-10", "category": "Safari Homes", "sr": "10", "project": "87,88", "ipc": "2", "ipcDate": "2026-08-17", "pendingAmount": 0.0, "receivedAmount": 182854.0, "status": "Received", "rawStatus": "Received", "cheqNo": "online Meezan", "cheqDate": "2026-09-01", "notes": ""}, {"id": "SAF-11", "category": "Safari Homes", "sr": "11", "project": "76,77,78", "ipc": "3", "ipcDate": "2026-08-17", "pendingAmount": 0.0, "receivedAmount": 274281.0, "status": "Received", "rawStatus": "Received", "cheqNo": "online Meezan", "cheqDate": "2026-08-28", "notes": ""}, {"id": "SAF-12", "category": "Safari Homes", "sr": "12", "project": "62", "ipc": "4", "ipcDate": "2026-08-20", "pendingAmount": 0.0, "receivedAmount": 45714.0, "status": "Received", "rawStatus": "Received", "cheqNo": "online Meezan", "cheqDate": "2026-08-31", "notes": ""}, {"id": "SAF-13", "category": "Safari Homes", "sr": "13", "project": "67", "ipc": "4", "ipcDate": "2026-08-20", "pendingAmount": 0.0, "receivedAmount": 45714.0, "status": "Received", "rawStatus": "Received", "cheqNo": "online Meezan", "cheqDate": "2026-08-31", "notes": ""}, {"id": "SAF-14", "category": "Safari Homes", "sr": "14", "project": "62", "ipc": "5,6", "ipcDate": "2026-09-02", "pendingAmount": 0.0, "receivedAmount": 228568.0, "status": "Received", "rawStatus": "Received", "cheqNo": "online Meezan", "cheqDate": "2026-09-16", "notes": ""}, {"id": "SAF-15", "category": "Safari Homes", "sr": "15", "project": "67", "ipc": "5", "ipcDate": "2026-09-02", "pendingAmount": 0.0, "receivedAmount": 182854.0, "status": "Received", "rawStatus": "Received", "cheqNo": "online Meezan", "cheqDate": "2026-09-18", "notes": ""}, {"id": "SAF-16", "category": "Safari Homes", "sr": "16", "project": "73,74", "ipc": "4", "ipcDate": "2026-09-02", "pendingAmount": 0.0, "receivedAmount": 91427.0, "status": "Received", "rawStatus": "Received", "cheqNo": "online Meezan", "cheqDate": "2026-09-15", "notes": ""}, {"id": "SAF-17", "category": "Safari Homes", "sr": "17", "project": "91", "ipc": "3", "ipcDate": "2026-09-14", "pendingAmount": 0.0, "receivedAmount": 91427.0, "status": "Received", "rawStatus": "Received", "cheqNo": "online Meezan", "cheqDate": "2026-09-21", "notes": ""}, {"id": "SAF-18", "category": "Safari Homes", "sr": "18", "project": "67", "ipc": "6", "ipcDate": "2026-09-17", "pendingAmount": 0.0, "receivedAmount": 45714.0, "status": "Received", "rawStatus": "Received", "cheqNo": "online Meezan", "cheqDate": "2026-09-30", "notes": ""}, {"id": "SAF-19", "category": "Safari Homes", "sr": "19", "project": "49,50,51,52", "ipc": "2", "ipcDate": "2026-09-17", "pendingAmount": 365708.0, "receivedAmount": 0.0, "status": "Pending", "rawStatus": "", "cheqNo": "", "cheqDate": "", "notes": ""}, {"id": "SAF-20", "category": "Safari Homes", "sr": "20", "project": "59", "ipc": "3", "ipcDate": "2026-09-17", "pendingAmount": 0.0, "receivedAmount": 91427.0, "status": "Received", "rawStatus": "Received", "cheqNo": "online Meezan", "cheqDate": "2026-09-30", "notes": ""}, {"id": "SAF-21", "category": "Safari Homes", "sr": "21", "project": "87,88", "ipc": "3", "ipcDate": "2026-09-17", "pendingAmount": 0.0, "receivedAmount": 182854.0, "status": "Received", "rawStatus": "Received", "cheqNo": "online Meezan", "cheqDate": "2026-09-29", "notes": ""}, {"id": "SAF-22", "category": "Safari Homes", "sr": "22", "project": "73, 74", "ipc": "5", "ipcDate": "2026-09-23", "pendingAmount": 0.0, "receivedAmount": 365708.0, "status": "Received", "rawStatus": "Received", "cheqNo": "online Meezan", "cheqDate": "2026-10-22", "notes": ""}, {"id": "SAF-23", "category": "Safari Homes", "sr": "23", "project": "76,77,78", "ipc": "4", "ipcDate": "2026-09-23", "pendingAmount": 0.0, "receivedAmount": 137141.0, "status": "Received", "rawStatus": "Received", "cheqNo": "online Meezan", "cheqDate": "2026-10-07", "notes": ""}, {"id": "SAF-24", "category": "Safari Homes", "sr": "24", "project": "91", "ipc": "4", "ipcDate": "2026-10-01", "pendingAmount": 0.0, "receivedAmount": 45714.0, "status": "Received", "rawStatus": "Received", "cheqNo": "online Meezan", "cheqDate": "2026-10-08", "notes": ""}, {"id": "SAF-25", "category": "Safari Homes", "sr": "25", "project": "73,74", "ipc": "6", "ipcDate": "2026-10-01", "pendingAmount": 0.0, "receivedAmount": 91427.0, "status": "Received", "rawStatus": "Received", "cheqNo": "online Meezan", "cheqDate": "2026-10-09", "notes": ""}, {"id": "SAF-26", "category": "Safari Homes", "sr": "26", "project": "59", "ipc": "4", "ipcDate": "2026-10-01", "pendingAmount": 0.0, "receivedAmount": 45714.0, "status": "Received", "rawStatus": "Received", "cheqNo": "online Meezan", "cheqDate": "2026-10-08", "notes": ""}, {"id": "SAF-27", "category": "Safari Homes", "sr": "27", "project": "87,88", "ipc": "4", "ipcDate": "2026-10-05", "pendingAmount": 0.0, "receivedAmount": 91427.0, "status": "Received", "rawStatus": "Received", "cheqNo": "online Meezan", "cheqDate": "2026-10-21", "notes": ""}, {"id": "SAF-28", "category": "Safari Homes", "sr": "28", "project": "76,77, 78", "ipc": "5,6", "ipcDate": "2026-10-26", "pendingAmount": 228567.0, "receivedAmount": 685702.0, "status": "Pending", "rawStatus": "", "cheqNo": "", "cheqDate": "", "notes": ""}, {"id": "SAF-29", "category": "Safari Homes", "sr": "29", "project": "49,50,51,52", "ipc": "3", "ipcDate": "2026-10-26", "pendingAmount": 365708.0, "receivedAmount": 0.0, "status": "Pending", "rawStatus": "", "cheqNo": "", "cheqDate": "", "notes": ""}, {"id": "SAF-30", "category": "Safari Homes", "sr": "30", "project": "59", "ipc": "5&6", "ipcDate": "2026-11-04", "pendingAmount": 319995.0, "receivedAmount": 0.0, "status": "Pending", "rawStatus": "", "cheqNo": "", "cheqDate": "", "notes": ""}, {"id": "HAY-1", "category": "Hayat Traders (Pine Villas)", "sr": "1", "project": "11&12", "ipc": "1", "ipcDate": "2026-11-21", "pendingAmount": 1660680.0, "receivedAmount": 0.0, "status": "Pending", "rawStatus": "", "cheqNo": "", "cheqDate": "", "notes": ""}, {"id": "HAY-2", "category": "Hayat Traders (Pine Villas)", "sr": "2", "project": "11&12", "ipc": "2", "ipcDate": "2026-11-21", "pendingAmount": 415170.0, "receivedAmount": 0.0, "status": "Pending", "rawStatus": "", "cheqNo": "", "cheqDate": "", "notes": ""}];
+const STORAGE_KEY = 'lahab_construction_billing_v1';
+
+let records = [];
+let currentCategory = 'ALL';
+let sortCol = 'ipcDate';
+let sortAsc = false;
+
+function init() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    try {
+      records = JSON.parse(saved);
+    } catch (e) {
+      records = [...INITIAL_DATA];
+    }
+  } else {
+    records = [...INITIAL_DATA];
+    saveToStorage();
+  }
+  populateProjectFilter();
+  render();
+}
+
+function saveToStorage() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+}
+
+function resetData() {
+  if (confirm('Reset all records back to the original imported file? Any local edits will be overwritten.')) {
+    records = [...INITIAL_DATA];
+    saveToStorage();
+    populateProjectFilter();
+    render();
+  }
+}
+
+function fmt(num) {
+  return Number(num || 0).toLocaleString('en-PK', { maximumFractionDigits: 2 });
+}
+
+function setCategory(cat) {
+  currentCategory = cat;
+  document.querySelectorAll('.tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.cat === cat);
+  });
+  populateProjectFilter();
+  render();
+}
+
+function populateProjectFilter() {
+  const select = document.getElementById('projectFilter');
+  const currentVal = select.value;
+  const subset = currentCategory === 'ALL' ? records : records.filter(r => r.category === currentCategory);
+  const projects = [...new Set(subset.map(r => r.project).filter(Boolean))].sort();
+  select.innerHTML = '<option value="ALL">All Projects (' + projects.length + ')</option>';
+  projects.forEach(p => {
+    const opt = document.createElement('option');
+    opt.value = p;
+    opt.textContent = p;
+    select.appendChild(opt);
+  });
+  if (projects.includes(currentVal)) select.value = currentVal;
+}
+
+function sortBy(col) {
+  if (sortCol === col) {
+    sortAsc = !sortAsc;
+  } else {
+    sortCol = col;
+    sortAsc = true;
+  }
+  render();
+}
+
+function render() {
+  const search = document.getElementById('searchInput').value.toLowerCase().trim();
+  const statusF = document.getElementById('statusFilter').value;
+  const projectF = document.getElementById('projectFilter').value;
+
+  // Global KPIs & Division Breakdowns
+  const divisions = ['Lahab Construction (EV)', 'Safari Homes', 'Hayat Traders (Pine Villas)'];
+  let totalPending = 0, totalReceived = 0, totalChequeIssued = 0, pendingCount = 0;
+
+  records.forEach(r => {
+    totalPending += Number(r.pendingAmount || 0);
+    totalReceived += Number(r.receivedAmount || 0);
+    if (r.status === 'Cheque Issued') totalChequeIssued += Number(r.receivedAmount || 0);
+    if (Number(r.pendingAmount || 0) > 0 || r.status === 'Pending') pendingCount++;
+  });
+
+  document.getElementById('kpiGrid').innerHTML = `
+    <div class="kpi-card">
+      <div class="kpi-label">Total Pending Receivable</div>
+      <div class="kpi-value text-pending">Rs. ${fmt(totalPending)}</div>
+      <div class="kpi-sub">${pendingCount} pending/unpaid bill entries</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Received / Cleared</div>
+      <div class="kpi-value text-received">Rs. ${fmt(totalReceived)}</div>
+      <div class="kpi-sub">Across ${records.filter(r => r.receivedAmount > 0).length} settled entries</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Cheques Issued (Tracked)</div>
+      <div class="kpi-value text-primary">Rs. ${fmt(totalChequeIssued)}</div>
+      <div class="kpi-sub">${records.filter(r => r.status === 'Cheque Issued').length} cheque entries</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Billed Volume</div>
+      <div class="kpi-value">Rs. ${fmt(totalPending + totalReceived)}</div>
+      <div class="kpi-sub">${records.length} total IPC records</div>
+    </div>
+  `;
+
+  document.getElementById('breakdownGrid').innerHTML = divisions.map(div => {
+    const sub = records.filter(r => r.category === div);
+    const p = sub.reduce((s, r) => s + Number(r.pendingAmount || 0), 0);
+    const rcv = sub.reduce((s, r) => s + Number(r.receivedAmount || 0), 0);
+    return `
+      <div class="breakdown-card" style="cursor:pointer" onclick="setCategory('${div}')">
+        <div>
+          <div class="breakdown-title">${div}</div>
+          <div class="breakdown-meta">${sub.length} IPC records</div>
+        </div>
+        <div class="breakdown-nums">
+          <div class="text-pending">Pending: Rs. ${fmt(p)}</div>
+          <div class="text-received">Received: Rs. ${fmt(rcv)}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Filter table rows
+  let filtered = records.filter(r => {
+    if (currentCategory !== 'ALL' && r.category !== currentCategory) return false;
+    if (statusF !== 'ALL' && r.status !== statusF) return false;
+    if (projectF !== 'ALL' && r.project !== projectF) return false;
+    if (search) {
+      const hay = `${r.sr} ${r.category} ${r.project} ${r.ipc} ${r.status} ${r.cheqNo} ${r.rawStatus} ${r.notes}`.toLowerCase();
+      if (!hay.includes(search)) return false;
+    }
+    return true;
+  });
+
+  filtered.sort((a, b) => {
+    let va = a[sortCol], vb = b[sortCol];
+    if (sortCol === 'pendingAmount' || sortCol === 'receivedAmount' || sortCol === 'sr') {
+      va = Number(va) || 0;
+      vb = Number(vb) || 0;
+    } else {
+      va = String(va || '').toLowerCase();
+      vb = String(vb || '').toLowerCase();
+    }
+    if (va < vb) return sortAsc ? -1 : 1;
+    if (va > vb) return sortAsc ? 1 : -1;
+    return 0;
+  });
+
+  let fPending = 0, fReceived = 0;
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = filtered.map(r => {
+    fPending += Number(r.pendingAmount || 0);
+    fReceived += Number(r.receivedAmount || 0);
+
+    let badgeClass = 'badge-pending';
+    if (r.status === 'Received') badgeClass = 'badge-received';
+    else if (r.status === 'Cheque Issued') badgeClass = 'badge-cheque';
+
+    return `
+      <tr>
+        <td>${r.sr || '-'}</td>
+        <td><span class="badge badge-cat">${r.category.split(' ')[0]}</span></td>
+        <td><strong>${r.project || '-'}</strong></td>
+        <td>${r.ipc || '-'}</td>
+        <td>${r.ipcDate || '-'}</td>
+        <td><span class="badge ${badgeClass}">${r.status}</span></td>
+        <td>${r.cheqNo || r.rawStatus || '-'}</td>
+        <td>${r.cheqDate || '-'}</td>
+        <td class="num ${r.pendingAmount > 0 ? 'text-pending' : ''}">${r.pendingAmount > 0 ? fmt(r.pendingAmount) : '-'}</td>
+        <td class="num ${r.receivedAmount > 0 ? 'text-received' : ''}">${r.receivedAmount > 0 ? fmt(r.receivedAmount) : '-'}</td>
+        <td class="center no-print" style="white-space:nowrap;">
+          ${r.pendingAmount > 0 ? `<button class="btn-outline btn-sm" onclick="markReceived('${r.id}')" title="Mark as Paid">✓ Pay</button>` : ''}
+          <button class="btn-outline btn-sm" onclick="openModal('${r.id}')">Edit</button>
+          <button class="btn-danger btn-sm" onclick="deleteBill('${r.id}')">✕</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  document.getElementById('tableFoot').innerHTML = `
+    <tr>
+      <td colspan="8">Showing ${filtered.length} of ${records.length} records</td>
+      <td class="num text-pending">Rs. ${fmt(fPending)}</td>
+      <td class="num text-received">Rs. ${fmt(fReceived)}</td>
+      <td class="no-print"></td>
+    </tr>
+  `;
+}
+
+function markReceived(id) {
+  const rec = records.find(r => r.id === id);
+  if (!rec) return;
+  const cheq = prompt('Enter Cheque No. or Payment Reference (e.g., online Meezan):', rec.cheqNo || '');
+  if (cheq === null) return;
+  const today = new Date().toISOString().slice(0, 10);
+  rec.receivedAmount = Number(rec.receivedAmount || 0) + Number(rec.pendingAmount || 0);
+  rec.pendingAmount = 0;
+  rec.status = 'Received';
+  rec.cheqNo = cheq;
+  rec.cheqDate = today;
+  saveToStorage();
+  render();
+}
+
+function openModal(id = null) {
+  const modal = document.getElementById('billModal');
+  document.getElementById('billForm').reset();
+  if (id) {
+    const r = records.find(x => x.id === id);
+    document.getElementById('modalTitle').textContent = 'Edit IPC / Bill Record';
+    document.getElementById('editId').value = r.id;
+    document.getElementById('fCategory').value = r.category;
+    document.getElementById('fSr').value = r.sr;
+    document.getElementById('fProject').value = r.project;
+    document.getElementById('fIpc').value = r.ipc;
+    document.getElementById('fIpcDate').value = r.ipcDate;
+    document.getElementById('fStatus').value = r.status;
+    document.getElementById('fPending').value = r.pendingAmount;
+    document.getElementById('fReceived').value = r.receivedAmount;
+    document.getElementById('fCheqNo').value = r.cheqNo;
+    document.getElementById('fCheqDate').value = r.cheqDate;
+    document.getElementById('fNotes').value = r.notes || '';
+  } else {
+    document.getElementById('modalTitle').textContent = 'Add New IPC / Bill';
+    document.getElementById('editId').value = '';
+    if (currentCategory !== 'ALL') document.getElementById('fCategory').value = currentCategory;
+    document.getElementById('fIpcDate').value = new Date().toISOString().slice(0, 10);
+  }
+  modal.classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('billModal').classList.remove('open');
+}
+
+function handleStatusChange() {
+  const st = document.getElementById('fStatus').value;
+  const p = Number(document.getElementById('fPending').value || 0);
+  const r = Number(document.getElementById('fReceived').value || 0);
+  if (st === 'Received' && p > 0 && r === 0) {
+    document.getElementById('fReceived').value = p;
+    document.getElementById('fPending').value = 0;
+  }
+}
+
+function saveBill(e) {
+  e.preventDefault();
+  const id = document.getElementById('editId').value;
+  const payload = {
+    id: id || 'REC-' + Date.now(),
+    category: document.getElementById('fCategory').value,
+    sr: document.getElementById('fSr').value.trim(),
+    project: document.getElementById('fProject').value.trim(),
+    ipc: document.getElementById('fIpc').value.trim(),
+    ipcDate: document.getElementById('fIpcDate').value,
+    status: document.getElementById('fStatus').value,
+    rawStatus: document.getElementById('fStatus').value,
+    pendingAmount: Number(document.getElementById('fPending').value || 0),
+    receivedAmount: Number(document.getElementById('fReceived').value || 0),
+    cheqNo: document.getElementById('fCheqNo').value.trim(),
+    cheqDate: document.getElementById('fCheqDate').value,
+    notes: document.getElementById('fNotes').value.trim()
+  };
+
+  if (id) {
+    const idx = records.findIndex(r => r.id === id);
+    if (idx > -1) records[idx] = payload;
+  } else {
+    records.unshift(payload);
+  }
+  saveToStorage();
+  populateProjectFilter();
+  closeModal();
+  render();
+}
+
+function deleteBill(id) {
+  if (confirm('Delete this IPC record permanently?')) {
+    records = records.filter(r => r.id !== id);
+    saveToStorage();
+    populateProjectFilter();
+    render();
+  }
+}
+
+function exportCSV() {
+  const headers = ['Sr#', 'Division', 'Project', 'IPC #', 'IPC Date', 'Status', 'Cheque/Ref', 'Cheque/Rcvd Date', 'Pending Amount', 'Received Amount', 'Notes'];
+  const rows = records.map(r => [
+    r.sr, r.category, r.project, r.ipc, r.ipcDate, r.status, r.cheqNo, r.cheqDate, r.pendingAmount, r.receivedAmount, r.notes
+  ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
+  const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('\n');
+  const link = document.createElement('a');
+  link.setAttribute('href', encodeURI(csvContent));
+  link.setAttribute('download', 'Lahab_Construction_Billing_Export.csv');
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
+init();
+</script>
+</body>
+</html>
