@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Khizer Construct360 — Civil Billing &amp; Contractor ERP</title>
-  <link rel="stylesheet" href="/static/css/styles.css?v=5">
+  <link rel="stylesheet" href="/static/css/styles.css?v=6">
 </head>
 <body>
 
@@ -75,6 +75,7 @@
     <button class="nav-btn" data-view="investments" onclick="switchView('investments')"><span class="nav-icon">💼</span><span class="nav-label">Investments &amp; Deals</span></button>
 
     <div class="sidebar-section-title">Insights</div>
+    <button class="nav-btn" data-view="pnl" onclick="switchView('pnl')"><span class="nav-icon">💰</span><span class="nav-label">Project Profit &amp; Loss</span></button>
     <button class="nav-btn" data-view="analytics" onclick="switchView('analytics')"><span class="nav-icon">📈</span><span class="nav-label">Analytics &amp; Reports</span></button>
   </aside>
 
@@ -465,6 +466,39 @@
       </div>
       <div class="card" id="vendorDetailPane">
         <p style="color:var(--text-muted);">Select a Vendor / Supplier to view their Material Purchases, Payments, and Khata Balance.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 9. PROJECT-WISE PROFIT & LOSS ==================== -->
+  <section id="view-pnl" class="view-section">
+    <div class="kpi-grid" id="pnlKpiGrid"></div>
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Project-Wise Profit &amp; Loss (P&amp;L) Report</div>
+          <p style="font-size:0.82rem; color:var(--text-muted);">Income (IPC Received + Other Cash In) minus Costs (Material Purchases + Staff Salaries + Site Expenses).</p>
+        </div>
+        <button class="btn-outline btn-sm no-print" onclick="window.print()">Print P&amp;L Report</button>
+      </div>
+      <div class="table-wrap" style="box-shadow:none;">
+        <table>
+          <thead>
+            <tr>
+              <th>Company</th>
+              <th>Project / Site</th>
+              <th class="num">IPC Received</th>
+              <th class="num">Other In</th>
+              <th class="num">Material Cost</th>
+              <th class="num">Salaries</th>
+              <th class="num">Site Expenses</th>
+              <th class="num">Total Cost</th>
+              <th class="num">Net Profit / Loss</th>
+              <th class="num">Margin %</th>
+            </tr>
+          </thead>
+          <tbody id="pnlTableBody"></tbody>
+        </table>
       </div>
     </div>
   </section>
@@ -1438,6 +1472,6 @@
 </div><!-- end .erp-layout -->
 <div class="toast" id="toast"></div>
 
-<script src="/static/js/app.js?v=5"></script>
+<script src="/static/js/app.js?v=6"></script>
 </body>
 </html>

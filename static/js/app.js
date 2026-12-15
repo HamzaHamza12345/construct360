@@ -101,6 +101,7 @@ function switchView(view) {
   else if (view === 'cashbook') loadCashbook();
   else if (view === 'employees') { loadEmployees(); loadSalaries(); }
   else if (view === 'vendors') loadVendors();
+  else if (view === 'pnl') loadProjectPnl();
   else if (view === 'analytics') loadAnalytics();
 }
 
@@ -2063,6 +2064,51 @@ async function deleteVendorTx(txId) {
   if (!confirm('Delete this transaction?')) return;
   await api(`/api/vendor-transactions/${txId}`, { method: 'DELETE' });
   await loadVendors();
+}
+
+// ==================== PROJECT-WISE PROFIT & LOSS ====================
+async function loadProjectPnl() {
+  const data = await api('/api/project-pnl' + cq());
+  const s = data.summary;
+  document.getElementById('pnlKpiGrid').innerHTML = `
+    <div class="kpi-card" style="border-top-color:var(--success);">
+      <div class="kpi-label">Total Project Income</div>
+      <div class="kpi-value text-received">Rs. ${fmt(s.total_income)}</div>
+      <div class="kpi-sub">IPC received + direct cash in</div>
+    </div>
+    <div class="kpi-card" style="border-top-color:var(--warning);">
+      <div class="kpi-label">Total Project Cost</div>
+      <div class="kpi-value text-danger">Rs. ${fmt(s.total_cost)}</div>
+      <div class="kpi-sub">Material + Salaries + Site Expenses</div>
+    </div>
+    <div class="kpi-card" style="border-top-color:${s.net_profit >= 0 ? 'var(--primary)' : 'var(--danger)'};">
+      <div class="kpi-label">Net Profit / Loss</div>
+      <div class="kpi-value ${s.net_profit >= 0 ? 'text-primary' : 'text-danger'}">Rs. ${fmt(s.net_profit)}</div>
+      <div class="kpi-sub">Across ${data.projects.length} projects</div>
+    </div>
+    <div class="kpi-card" style="border-top-color:var(--info);">
+      <div class="kpi-label">Overall Profit Margin</div>
+      <div class="kpi-value">${s.margin_pct}%</div>
+      <div class="kpi-sub">Net profit / total income</div>
+    </div>
+  `;
+
+  document.getElementById('pnlTableBody').innerHTML = data.projects.length
+    ? data.projects.map(p => `
+      <tr>
+        <td>${esc(p.company_name)}</td>
+        <td><strong>${esc(p.project)}</strong></td>
+        <td class="num text-received">${fmt(p.ipc_received)}</td>
+        <td class="num">${fmt(p.other_in)}</td>
+        <td class="num">${fmt(p.material_cost)}</td>
+        <td class="num">${fmt(p.salary_cost)}</td>
+        <td class="num">${fmt(p.site_expenses)}</td>
+        <td class="num text-danger">${fmt(p.total_cost)}</td>
+        <td class="num ${p.net_profit >= 0 ? 'text-received' : 'text-danger'}" style="font-weight:800;">Rs. ${fmt(p.net_profit)}</td>
+        <td class="num"><span class="badge ${p.net_profit >= 0 ? 'badge-received' : 'badge-pending'}">${p.margin_pct}%</span></td>
+      </tr>
+    `).join('')
+    : '<tr><td colspan="10" class="center" style="padding:24px; color:var(--text-muted);">No project financial data yet.</td></tr>';
 }
 
 // ==================== 6. ANALYTICS ====================

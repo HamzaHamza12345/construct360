@@ -1721,6 +1721,107 @@ def get_dashboard():
     })
 
 
+# -------------------- PROJECT-WISE PROFIT & LOSS (P&L) --------------------
+@app.route("/api/project-pnl", methods=["GET"])
+def get_project_pnl():
+    scope = get_division_scope()
+    cid = get_company_filter()
+    conn = get_db()
+
+    # Gather all distinct (company_id, project) pairs across projects, bills, cashbook, vendor_transactions
+    pairs = {}
+
+    def add_pair(comp_id, comp_name, proj_name):
+        p = (proj_name or "").strip()
+        if not p:
+            return
+        key = (comp_id or 0, p.lower())
+        if key not in pairs:
+            pairs[key] = {
+                "company_id": comp_id or 0,
+                "company_name": comp_name or "General / Office",
+                "project": p,
+                "ipc_received": 0.0,
+                "ipc_pending": 0.0,
+                "other_in": 0.0,
+                "material_cost": 0.0,
+                "salary_cost": 0.0,
+                "site_expenses": 0.0,
+            }
+
+    comp_map = {r["id"]: r["name"] for r in conn.execute("SELECT id, name FROM companies").fetchall()}
+
+    for r in conn.execute("SELECT company_id, name FROM projects" + (" WHERE company_id=?" if cid else ""), ([cid] if cid else [])).fetchall():
+        add_pair(r["company_id"], comp_map.get(r["company_id"], "General"), r["name"])
+
+    b_sql = "SELECT company_id, project, received_amount, pending_amount, category FROM bills WHERE 1=1"
+    b_params = []
+    if cid:
+        b_sql += " AND company_id=?"
+        b_params.append(cid)
+    if scope != "ALL":
+        b_sql += " AND category=?"
+        b_params.append(scope)
+    for b in conn.execute(b_sql, b_params).fetchall():
+        add_pair(b["company_id"], comp_map.get(b["company_id"], "General"), b["project"])
+        key = (b["company_id"] or 0, b["project"].strip().lower())
+        pairs[key]["ipc_received"] += float(b["received_amount"] or 0)
+        pairs[key]["ipc_pending"] += float(b["pending_amount"] or 0)
+
+    vt_sql = "SELECT company_id, project, amount FROM vendor_transactions WHERE tx_type='PURCHASE'" + (" AND company_id=?" if cid else "")
+    for vt in conn.execute(vt_sql, ([cid] if cid else [])).fetchall():
+        if not (vt["project"] or "").strip():
+            continue
+        add_pair(vt["company_id"], comp_map.get(vt["company_id"], "General"), vt["project"])
+        key = (vt["company_id"] or 0, vt["project"].strip().lower())
+        pairs[key]["material_cost"] += float(vt["amount"] or 0)
+
+    cb_sql = "SELECT company_id, project, tx_type, amount, source_ref FROM cashbook WHERE 1=1" + (" AND company_id=?" if cid else "")
+    for cb in conn.execute(cb_sql, ([cid] if cid else [])).fetchall():
+        if not (cb["project"] or "").strip():
+            continue
+        add_pair(cb["company_id"], comp_map.get(cb["company_id"], "General"), cb["project"])
+        key = (cb["company_id"] or 0, cb["project"].strip().lower())
+        amt = float(cb["amount"] or 0)
+        src = cb["source_ref"] or ""
+        if cb["tx_type"] == "IN" and not src.startswith("PAY-"):
+            pairs[key]["other_in"] += amt
+        elif cb["tx_type"] == "OUT":
+            if src.startswith("SAL-"):
+                pairs[key]["salary_cost"] += amt
+            elif not src.startswith("VND-"):
+                pairs[key]["site_expenses"] += amt
+
+    conn.close()
+
+    rows = []
+    tot_in = tot_cost = tot_profit = 0.0
+    for item in pairs.values():
+        total_income = item["ipc_received"] + item["other_in"]
+        total_cost = item["material_cost"] + item["salary_cost"] + item["site_expenses"]
+        net_profit = total_income - total_cost
+        margin = round((net_profit / total_income) * 100.0, 1) if total_income > 0 else 0.0
+        item["total_income"] = total_income
+        item["total_cost"] = total_cost
+        item["net_profit"] = net_profit
+        item["margin_pct"] = margin
+        rows.append(item)
+        tot_in += total_income
+        tot_cost += total_cost
+        tot_profit += net_profit
+
+    rows.sort(key=lambda x: x["net_profit"], reverse=True)
+    return jsonify({
+        "projects": rows,
+        "summary": {
+            "total_income": tot_in,
+            "total_cost": tot_cost,
+            "net_profit": tot_profit,
+            "margin_pct": round((tot_profit / tot_in) * 100.0, 1) if tot_in > 0 else 0.0,
+        },
+    })
+
+
 # -------------------- ANALYTICS --------------------
 @app.route("/api/analytics", methods=["GET"])
 def get_analytics():
