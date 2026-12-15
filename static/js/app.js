@@ -211,10 +211,10 @@ async function loadCompaniesAndProjects() {
         <div>
           <div class="breakdown-title">${esc(c.name)} <span class="badge badge-cat">${esc(c.short_code)}</span></div>
           <div class="breakdown-meta">${c.project_count} Projects • ${c.bill_count} IPCs</div>
-          <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
+          <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
             <button class="btn-outline btn-sm" onclick="selectCompanyAndGo(${c.id}, event)">Open Ledger →</button>
-            <button class="btn-outline btn-sm" onclick="openCompanyModal(${c.id}, event)">Edit</button>
-            <button class="btn-danger btn-sm" onclick="openDeleteCompanyModal(${c.id}, event)">Delete</button>
+            <button class="btn-outline btn-sm" onclick="openCompanyModal(${c.id}, event)" title="Edit Company">✎</button>
+            <button class="btn-danger btn-sm" onclick="openDeleteCompanyModal(${c.id}, event)" title="Delete Company">✕</button>
           </div>
         </div>
         <div class="breakdown-nums">
@@ -237,9 +237,9 @@ async function loadCompaniesAndProjects() {
         <td class="num text-received">${fmt(p.received_amount)}</td>
         <td class="num text-pending">${fmt(p.pending_amount)}</td>
         <td class="center no-print" style="white-space:nowrap;">
-          <button class="btn-outline btn-sm" onclick="openProjectExcelImport(${p.company_id}, '${esc(p.name)}')">Import Excel</button>
-          <button class="btn-outline btn-sm" onclick="openProjectModal(${p.id})">Edit</button>
-          <button class="btn-danger btn-sm" onclick="deleteProject(${p.id})">✕</button>
+          <button class="btn-outline btn-sm" onclick="openProjectExcelImport(${p.company_id}, '${esc(p.name)}')" title="Import Excel">📥 Excel</button>
+          <button class="btn-outline btn-sm" onclick="openProjectModal(${p.id})" title="Edit Project">✎</button>
+          <button class="btn-danger btn-sm" onclick="deleteProject(${p.id})" title="Delete Project">✕</button>
         </td>
       </tr>
     `).join('')
@@ -470,8 +470,8 @@ async function loadUsersList() {
       <td><span class="badge badge-cat">${esc(u.role)}</span></td>
       <td>${esc(u.division_scope)}</td>
       <td class="center" style="white-space:nowrap;">
-        <button class="btn-outline btn-sm" onclick='openEditUser(${JSON.stringify(u)})'>Edit</button>
-        ${u.id !== currentUser.id ? `<button class="btn-danger btn-sm" onclick="deleteUser(${u.id})">Delete</button>` : '<span style="font-size:0.75rem;color:var(--text-muted); margin-left:4px;">Active</span>'}
+        <button class="btn-outline btn-sm" onclick='openEditUser(${JSON.stringify(u)})' title="Edit User">✎</button>
+        ${u.id !== currentUser.id ? `<button class="btn-danger btn-sm" onclick="deleteUser(${u.id})" title="Delete User">✕</button>` : '<span style="font-size:0.75rem;color:var(--text-muted); margin-left:4px;">Active</span>'}
       </td>
     </tr>
   `).join('');
@@ -749,8 +749,8 @@ function renderLedger() {
         <td class="num ${r.received_amount > 0 ? 'text-received' : ''}">${r.received_amount > 0 ? fmt(r.received_amount) : '-'}</td>
         <td class="center no-print" style="white-space:nowrap;">
           <button class="btn-outline btn-sm" onclick="openPaymentModal('${esc(r.id)}')" title="Record Payment / History">Pay (${r.payment_count || 0})</button>
-          <button class="btn-outline btn-sm" onclick="openBillModal('${esc(r.id)}')">Edit</button>
-          <button class="btn-danger btn-sm" onclick="deleteBill('${esc(r.id)}')">✕</button>
+          <button class="btn-outline btn-sm" onclick="openBillModal('${esc(r.id)}')" title="Edit Bill">✎</button>
+          <button class="btn-danger btn-sm" onclick="deleteBill('${esc(r.id)}')" title="Delete Bill">✕</button>
         </td>
       </tr>
     `;
@@ -1232,8 +1232,8 @@ async function loadBoqDetail(sheetId) {
               <td class="num">${it.rate ? fmt(it.rate) : '-'}</td>
               <td class="num">${fmt(it.amount)}</td>
               <td class="center no-print" style="white-space:nowrap;">
-                <button class="btn-outline btn-sm" onclick='openBoqItemModal(${JSON.stringify(it)})'>Edit</button>
-                <button class="btn-danger btn-sm" onclick="deleteBoqItem(${it.id})">✕</button>
+                <button class="btn-outline btn-sm" onclick='openBoqItemModal(${JSON.stringify(it)})' title="Edit Item">✎</button>
+                <button class="btn-danger btn-sm" onclick="deleteBoqItem(${it.id})" title="Delete Item">✕</button>
               </td>
             </tr>
           `).join('')}
@@ -1407,8 +1407,8 @@ async function loadInvestments() {
         <td>${esc(it.notes || '-')}</td>
         <td class="center no-print" style="white-space:nowrap;">
           ${bal > 0 ? `<button class="btn-success btn-sm" onclick="markInvReceived(${it.id}, ${it.amount})">✓ Rcvd</button>` : ''}
-          <button class="btn-outline btn-sm" onclick='openInvModal(${JSON.stringify(it)})'>Edit</button>
-          <button class="btn-danger btn-sm" onclick="deleteInvItem(${it.id})">✕</button>
+          <button class="btn-outline btn-sm" onclick='openInvModal(${JSON.stringify(it)})' title="Edit">✎</button>
+          <button class="btn-danger btn-sm" onclick="deleteInvItem(${it.id})" title="Delete">✕</button>
         </td>
       </tr>
     `;
@@ -1786,8 +1786,8 @@ function renderEmployees() {
         <td class="num text-primary">Rs. ${fmt(e.total_paid)}</td>
         <td class="center no-print" style="white-space:nowrap;">
           <button class="btn-success btn-sm" onclick='openSalaryModal(${JSON.stringify(e)})'>Pay Salary</button>
-          <button class="btn-outline btn-sm" onclick='openEmployeeModal(${JSON.stringify(e)})'>Edit</button>
-          <button class="btn-danger btn-sm" onclick="deleteEmployee(${e.id})">✕</button>
+          <button class="btn-outline btn-sm" onclick='openEmployeeModal(${JSON.stringify(e)})' title="Edit Employee">✎</button>
+          <button class="btn-danger btn-sm" onclick="deleteEmployee(${e.id})" title="Delete Employee">✕</button>
         </td>
       </tr>
     `).join('')
@@ -1964,8 +1964,8 @@ async function loadVendorDetail(vid) {
       <div class="filters no-print">
         <button class="btn-primary btn-sm" onclick="openVendorTxModal('PURCHASE')">+ Material Purchase</button>
         <button class="btn-success btn-sm" onclick="openVendorTxModal('PAYMENT')">+ Pay Vendor</button>
-        <button class="btn-outline btn-sm" onclick='openVendorModal(${JSON.stringify(v)})'>Edit</button>
-        <button class="btn-danger btn-sm" onclick="deleteVendor(${v.id})">Delete</button>
+        <button class="btn-outline btn-sm" onclick='openVendorModal(${JSON.stringify(v)})' title="Edit Vendor">✎</button>
+        <button class="btn-danger btn-sm" onclick="deleteVendor(${v.id})" title="Delete Vendor">✕</button>
       </div>
     </div>
     <div class="table-wrap" style="box-shadow:none;">
