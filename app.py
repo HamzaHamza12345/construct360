@@ -882,17 +882,24 @@ def post_boq_to_bill(sheet_id):
         conn.close()
         return jsonify({"error": "Sheet not found"}), 404
     total = conn.execute("SELECT COALESCE(SUM(amount), 0) FROM boq_items WHERE sheet_id = ?", (sheet_id,)).fetchone()[0]
+    company_id = sheet["company_id"] or 1
+    comp = conn.execute("SELECT name FROM companies WHERE id = ?", (company_id,)).fetchone()
+    division = sheet["division"] or (comp["name"] if comp else "General")
+    proj_name = f"EXTRA WORK ({sheet['project'] or sheet['title']})"
     bill_id = f"BOQ-{sheet_id}-{int(datetime.now().timestamp())}"
+    conn.execute("INSERT OR IGNORE INTO divisions (name, short_code, company_id) VALUES (?, ?, ?)", (division, division[:3].upper(), company_id))
+    conn.execute("INSERT OR IGNORE INTO projects (company_id, name, division) VALUES (?, ?, ?)", (company_id, proj_name, division))
     conn.execute(
         """
-        INSERT INTO bills (id, sr, category, project, ipc, ipc_date, billed_amount, pending_amount, received_amount, status, notes)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO bills (id, sr, company_id, category, project, ipc, ipc_date, billed_amount, pending_amount, received_amount, status, notes)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             bill_id,
             "",
-            sheet["division"] or "Lahab Construction (EV)",
-            f"EXTRA WORK ({sheet['project'] or sheet['title']})",
+            company_id,
+            division,
+            proj_name,
             sheet["title"],
             sheet["sheet_date"] or datetime.now().strftime("%Y-%m-%d"),
             total,
@@ -904,7 +911,7 @@ def post_boq_to_bill(sheet_id):
     )
     conn.commit()
     conn.close()
-    return jsonify({"bill_id": bill_id, "amount": total}), 201
+    return jsonify({"bill_id": bill_id, "amount": total, "company_id": company_id}), 201
 
 
 # -------------------- INVESTMENTS --------------------
@@ -1619,12 +1626,20 @@ def get_analytics():
         sql += " AND category = ?"
         params.append(scope)
     bills = rows_to_dicts(conn.execute(sql, params).fetchall())
-    cheques = conn.execute(
-        "SELECT COUNT(*) as total_cnt, COALESCE(SUM(amount), 0) as total_amt, "
-        "SUM(CASE WHEN cleared = 0 THEN 1 ELSE 0 END) as pending_cnt, "
-        "COALESCE(SUM(CASE WHEN cleared = 0 THEN amount ELSE 0 END), 0) as pending_amt "
-        "FROM payments WHERE LOWER(payment_mode) = 'cheque'"
-    ).fetchone()
+    cheque_sql = (
+        "SELECT COUNT(*) as total_cnt, COALESCE(SUM(p.amount), 0) as total_amt, "
+        "SUM(CASE WHEN p.cleared = 0 THEN 1 ELSE 0 END) as pending_cnt, "
+        "COALESCE(SUM(CASE WHEN p.cleared = 0 THEN p.amount ELSE 0 END), 0) as pending_amt "
+        "FROM payments p JOIN bills b ON b.id = p.bill_id WHERE LOWER(p.payment_mode) = 'cheque'"
+    )
+    cheque_params = []
+    if cid:
+        cheque_sql += " AND b.company_id = ?"
+        cheque_params.append(cid)
+    if scope != "ALL":
+        cheque_sql += " AND b.category = ?"
+        cheque_params.append(scope)
+    cheques = conn.execute(cheque_sql, cheque_params).fetchone()
     conn.close()
 
     monthly = {}
