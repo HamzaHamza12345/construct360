@@ -1611,6 +1611,114 @@ def delete_vendor_transaction(tx_id):
     return jsonify({"deleted": True})
 
 
+# -------------------- EXECUTIVE DASHBOARD & LETTERHEAD --------------------
+@app.route("/api/profile", methods=["GET"])
+def get_profile():
+    conn = get_db()
+    rows = conn.execute("SELECT key, value FROM investment_settings WHERE key LIKE 'profile_%'").fetchall()
+    conn.close()
+    raw = {r["key"]: r["value"] for r in rows}
+    return jsonify({
+        "business_name": raw.get("profile_business_name", "Khizer Construct360"),
+        "tagline": raw.get("profile_tagline", "Civil Contractors, Builders & Infrastructure Works"),
+        "phone": raw.get("profile_phone", ""),
+        "email": raw.get("profile_email", ""),
+        "address": raw.get("profile_address", ""),
+        "ntn": raw.get("profile_ntn", ""),
+    })
+
+
+@app.route("/api/profile", methods=["PUT"])
+def update_profile():
+    if session.get("role") != "admin":
+        return jsonify({"error": "Admin access required"}), 403
+    data = request.get_json(force=True)
+    conn = get_db()
+    for field in ["business_name", "tagline", "phone", "email", "address", "ntn"]:
+        if field in data:
+            conn.execute(
+                "INSERT OR REPLACE INTO investment_settings (key, value) VALUES (?, ?)",
+                (f"profile_{field}", str(data[field] or "").strip()),
+            )
+    conn.commit()
+    conn.close()
+    return jsonify({"updated": True})
+
+
+@app.route("/api/dashboard", methods=["GET"])
+def get_dashboard():
+    scope = get_division_scope()
+    cid = get_company_filter()
+    conn = get_db()
+
+    # Bills summary
+    b_sql = "SELECT COALESCE(SUM(pending_amount),0) as pending, COALESCE(SUM(received_amount),0) as received, COUNT(*) as cnt FROM bills WHERE 1=1"
+    b_params = []
+    if cid:
+        b_sql += " AND company_id = ?"
+        b_params.append(cid)
+    if scope != "ALL":
+        b_sql += " AND category = ?"
+        b_params.append(scope)
+    bill_agg = conn.execute(b_sql, b_params).fetchone()
+
+    # Cashbook summary
+    cb_sql = "SELECT COALESCE(SUM(CASE WHEN tx_type='IN' THEN amount ELSE 0 END),0) as total_in, COALESCE(SUM(CASE WHEN tx_type='OUT' THEN amount ELSE 0 END),0) as total_out FROM cashbook WHERE 1=1"
+    cb_params = []
+    if cid:
+        cb_sql += " AND company_id = ?"
+        cb_params.append(cid)
+    cb_agg = conn.execute(cb_sql, cb_params).fetchone()
+
+    # Recent cashbook
+    rcb_sql = "SELECT * FROM cashbook WHERE 1=1"
+    if cid:
+        rcb_sql += " AND company_id = ?"
+    rcb_sql += " ORDER BY tx_date DESC, id DESC LIMIT 6"
+    recent_cb = rows_to_dicts(conn.execute(rcb_sql, cb_params).fetchall())
+
+    # Vendors payable
+    vendors = rows_to_dicts(conn.execute("SELECT * FROM vendors").fetchall())
+    total_vendor_due = 0.0
+    for v in vendors:
+        vt = conn.execute(
+            "SELECT COALESCE(SUM(CASE WHEN tx_type='PURCHASE' THEN amount ELSE 0 END),0) as pur, COALESCE(SUM(CASE WHEN tx_type='PAYMENT' THEN amount ELSE 0 END),0) as paid FROM vendor_transactions WHERE vendor_id=?",
+            (v["id"],),
+        ).fetchone()
+        total_vendor_due += float(v["opening_balance"] or 0) + vt["pur"] - vt["paid"]
+
+    # Counts
+    comp_cnt = conn.execute("SELECT COUNT(*) FROM companies").fetchone()[0]
+    proj_cnt = conn.execute("SELECT COUNT(*) FROM projects" + (" WHERE company_id=?" if cid else ""), ([cid] if cid else [])).fetchone()[0]
+    emp_cnt = conn.execute("SELECT COUNT(*) FROM employees WHERE status='Active'" + (" AND company_id=?" if cid else ""), ([cid] if cid else [])).fetchone()[0]
+
+    # Uncleared cheques
+    chq_sql = "SELECT COUNT(*) as cnt, COALESCE(SUM(p.amount),0) as amt FROM payments p JOIN bills b ON b.id=p.bill_id WHERE LOWER(p.payment_mode)='cheque' AND p.cleared=0"
+    chq_params = []
+    if cid:
+        chq_sql += " AND b.company_id=?"
+        chq_params.append(cid)
+    chq_agg = conn.execute(chq_sql, chq_params).fetchone()
+
+    conn.close()
+    return jsonify({
+        "cash_in": cb_agg["total_in"],
+        "cash_out": cb_agg["total_out"],
+        "cash_balance": cb_agg["total_in"] - cb_agg["total_out"],
+        "receivable": bill_agg["pending"],
+        "received": bill_agg["received"],
+        "bill_count": bill_agg["cnt"],
+        "vendor_payable": total_vendor_due,
+        "vendor_count": len(vendors),
+        "company_count": comp_cnt,
+        "project_count": proj_cnt,
+        "active_staff": emp_cnt,
+        "uncleared_cheque_count": chq_agg["cnt"],
+        "uncleared_cheque_amount": chq_agg["amt"],
+        "recent_cashbook": recent_cb,
+    })
+
+
 # -------------------- ANALYTICS --------------------
 @app.route("/api/analytics", methods=["GET"])
 def get_analytics():

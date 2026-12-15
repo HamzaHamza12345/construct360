@@ -1,4 +1,5 @@
 let currentUser = null;
+let contractorProfile = { business_name: 'Khizer Construct360', tagline: 'Civil Contractors, Builders & Infrastructure Works', phone: '', email: '', address: '', ntn: '' };
 let companies = [];
 let projectsList = [];
 let activeCompanyId = 'ALL';
@@ -53,11 +54,45 @@ function closeModal(id) {
 }
 
 // ==================== NAVIGATION ====================
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('collapsed');
+}
+
+function renderLetterheadHtml(docTitle) {
+  const p = contractorProfile || {};
+  return `
+    <div class="letterhead">
+      <div class="letterhead-brand">
+        <h2>${esc(p.business_name || 'Khizer Construct360')}</h2>
+        <p>${esc(p.tagline || 'Civil Contractors & Builders')}</p>
+        <div style="margin-top:6px; font-size:0.86rem; font-weight:700; color:var(--primary);">${esc(docTitle)}</div>
+      </div>
+      <div class="letterhead-contact">
+        ${p.phone ? `<div><strong>Phone:</strong> ${esc(p.phone)}</div>` : ''}
+        ${p.email ? `<div><strong>Email:</strong> ${esc(p.email)}</div>` : ''}
+        ${p.address ? `<div><strong>Address:</strong> ${esc(p.address)}</div>` : ''}
+        ${p.ntn ? `<div><strong>NTN / Reg:</strong> ${esc(p.ntn)}</div>` : ''}
+        <div><strong>Date:</strong> ${new Date().toISOString().slice(0, 10)}</div>
+      </div>
+    </div>
+  `;
+}
+
+function renderSignatureHtml() {
+  return `
+    <div class="signature-row">
+      <div class="signature-box">Prepared By / Contractor Signature &amp; Stamp</div>
+      <div class="signature-box">Client / Consultant Verification Signature</div>
+    </div>
+  `;
+}
+
 function switchView(view) {
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
   document.querySelectorAll('.view-section').forEach(s => s.classList.toggle('active', s.id === `view-${view}`));
 
-  if (view === 'ledger') loadBills();
+  if (view === 'dashboard') loadDashboard();
+  else if (view === 'ledger') loadBills();
   else if (view === 'companies') loadCompaniesAndProjects();
   else if (view === 'cheques') loadCheques();
   else if (view === 'statements') initStatements();
@@ -67,6 +102,43 @@ function switchView(view) {
   else if (view === 'employees') { loadEmployees(); loadSalaries(); }
   else if (view === 'vendors') loadVendors();
   else if (view === 'analytics') loadAnalytics();
+}
+
+async function loadDashboard() {
+  const d = await api('/api/dashboard' + cq());
+  document.getElementById('dashKpiGrid').innerHTML = `
+    <div class="kpi-card" style="border-top-color:var(--primary);">
+      <div class="kpi-label">Cash in Hand (Net Cashbook)</div>
+      <div class="kpi-value ${d.cash_balance >= 0 ? 'text-primary' : 'text-danger'}">Rs. ${fmt(d.cash_balance)}</div>
+      <div class="kpi-sub">In: Rs. ${fmt(d.cash_in)} | Out: Rs. ${fmt(d.cash_out)}</div>
+    </div>
+    <div class="kpi-card" style="border-top-color:var(--warning);">
+      <div class="kpi-label">Client Receivable (Pending IPCs)</div>
+      <div class="kpi-value text-pending">Rs. ${fmt(d.receivable)}</div>
+      <div class="kpi-sub">Received: Rs. ${fmt(d.received)} (${d.bill_count} bills)</div>
+    </div>
+    <div class="kpi-card" style="border-top-color:var(--danger);">
+      <div class="kpi-label">Vendor Payable (Udhaar)</div>
+      <div class="kpi-value text-danger">Rs. ${fmt(d.vendor_payable)}</div>
+      <div class="kpi-sub">Across ${d.vendor_count} registered suppliers</div>
+    </div>
+    <div class="kpi-card" style="border-top-color:var(--success);">
+      <div class="kpi-label">Companies, Projects &amp; Staff</div>
+      <div class="kpi-value text-received">${d.project_count} Projects</div>
+      <div class="kpi-sub">${d.company_count} Companies • ${d.active_staff} Active Staff • ${d.uncleared_cheque_count} Uncleared Cheques</div>
+    </div>
+  `;
+
+  document.getElementById('dashRecentCbBody').innerHTML = d.recent_cashbook.length
+    ? d.recent_cashbook.map(r => `
+      <tr>
+        <td>${esc(r.tx_date || '-')}</td>
+        <td><span class="badge ${r.tx_type === 'IN' ? 'badge-received' : 'badge-pending'}">${r.tx_type}</span></td>
+        <td><strong>${esc(r.category)}</strong>${r.party_name ? ' — ' + esc(r.party_name) : ''}</td>
+        <td class="num ${r.tx_type === 'IN' ? 'text-received' : 'text-danger'}">${r.tx_type === 'IN' ? '+' : '-'} Rs. ${fmt(r.amount)}</td>
+      </tr>
+    `).join('')
+    : '<tr><td colspan="4" class="center" style="padding:18px; color:var(--text-muted);">No cashbook activity yet.</td></tr>';
 }
 
 function cq() {
@@ -293,9 +365,11 @@ async function handleLogin(e) {
     });
     document.getElementById('loginPassword').value = '';
     showAppShell(user);
+    contractorProfile = await api('/api/profile');
     await loadCompanies();
     await loadDivisions();
     await loadBills();
+    await loadDashboard();
     toast(`Welcome back, ${user.full_name}`);
   } catch (err) {
     errEl.textContent = err.message;
@@ -316,6 +390,13 @@ async function openAccountModal() {
   const adminSec = document.getElementById('adminUsersSection');
   if (currentUser && currentUser.role === 'admin') {
     adminSec.style.display = 'block';
+    contractorProfile = await api('/api/profile');
+    document.getElementById('profName').value = contractorProfile.business_name || '';
+    document.getElementById('profTagline').value = contractorProfile.tagline || '';
+    document.getElementById('profPhone').value = contractorProfile.phone || '';
+    document.getElementById('profEmail').value = contractorProfile.email || '';
+    document.getElementById('profAddress').value = contractorProfile.address || '';
+    document.getElementById('profNtn').value = contractorProfile.ntn || '';
     const scopeOpts = '<option value="ALL">All Divisions</option>' +
       divisions.map(d => `<option value="${esc(d.name)}">${esc(d.name)}</option>`).join('');
     document.getElementById('uScope').innerHTML = scopeOpts;
@@ -325,6 +406,24 @@ async function openAccountModal() {
     adminSec.style.display = 'none';
   }
   openModal('accountModal');
+}
+
+async function saveProfileSettings(e) {
+  e.preventDefault();
+  await api('/api/profile', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      business_name: document.getElementById('profName').value.trim(),
+      tagline: document.getElementById('profTagline').value.trim(),
+      phone: document.getElementById('profPhone').value.trim(),
+      email: document.getElementById('profEmail').value.trim(),
+      address: document.getElementById('profAddress').value.trim(),
+      ntn: document.getElementById('profNtn').value.trim()
+    })
+  });
+  contractorProfile = await api('/api/profile');
+  toast('Print Letterhead saved');
 }
 
 async function loadUsersList() {
@@ -434,9 +533,11 @@ async function init() {
     if (res.ok) {
       const user = await res.json();
       showAppShell(user);
+      contractorProfile = await api('/api/profile');
       await loadCompanies();
       await loadDivisions();
       await loadBills();
+      await loadDashboard();
     } else {
       showLoginScreen();
     }
@@ -975,10 +1076,10 @@ function renderStatement() {
 
   document.getElementById('statementContainer').innerHTML = `
     <div class="card">
+      ${renderLetterheadHtml('CLIENT BILLING STATEMENT')}
       <div class="card-header">
         <div>
-          <h2 style="font-size:1.25rem;">KHIZER CONSTRUCT360 — CLIENT BILLING STATEMENT</h2>
-          <p style="color:var(--text-muted); font-size:0.86rem;">Division: <strong>${esc(div)}</strong> | Project / Plot: <strong>${esc(proj || '-')}</strong> | Generated: ${new Date().toISOString().slice(0, 10)}</p>
+          <p style="color:var(--text-muted); font-size:0.88rem;">Division: <strong>${esc(div)}</strong> | Project / Plot: <strong>${esc(proj || '-')}</strong></p>
         </div>
         <div style="text-align:right;">
           <div>Total Billed: <strong>Rs. ${fmt(totalP + totalR)}</strong></div>
@@ -1018,6 +1119,7 @@ function renderStatement() {
           </tbody>
         </table>
       </div>
+      ${renderSignatureHtml()}
     </div>
   `;
 }
@@ -1053,6 +1155,7 @@ async function loadBoqDetail(sheetId) {
   renderBoqList();
   const s = await api(`/api/boq/${sheetId}`);
   document.getElementById('boqDetailPane').innerHTML = `
+    ${renderLetterheadHtml('BOQ / EXTRA WORK MEASUREMENT SHEET')}
     <div class="card-header">
       <div>
         <div class="card-title">${esc(s.title)}</div>

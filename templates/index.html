@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Khizer Construct360 — Civil Billing &amp; Contractor ERP</title>
-  <link rel="stylesheet" href="/static/css/styles.css?v=3">
+  <link rel="stylesheet" href="/static/css/styles.css?v=4">
 </head>
 <body>
 
@@ -35,6 +35,7 @@
 <div id="appShell" style="display:none;">
 <header class="no-print">
   <div class="brand">
+    <button class="sidebar-toggle" onclick="toggleSidebar()" title="Toggle Sidebar">☰</button>
     <div class="brand-logo">KC</div>
     <div>
       <h1>Khizer Construct360</h1>
@@ -55,23 +56,77 @@
   </div>
 </header>
 
-<nav class="main-nav no-print">
-  <button class="nav-btn active" data-view="ledger" onclick="switchView('ledger')">IPC &amp; Billing Ledger</button>
-  <button class="nav-btn" data-view="companies" onclick="switchView('companies')">Companies &amp; Projects</button>
-  <button class="nav-btn" data-view="cheques" onclick="switchView('cheques')">Cheque Register</button>
-  <button class="nav-btn" data-view="statements" onclick="switchView('statements')">Project Statements</button>
-  <button class="nav-btn" data-view="boq" onclick="switchView('boq')">BOQ &amp; Extra Work</button>
-  <button class="nav-btn" data-view="investments" onclick="switchView('investments')">Investments &amp; Deals</button>
-  <button class="nav-btn" data-view="cashbook" onclick="switchView('cashbook')">Cashbook (In / Out)</button>
-  <button class="nav-btn" data-view="employees" onclick="switchView('employees')">Employees &amp; Salaries</button>
-  <button class="nav-btn" data-view="vendors" onclick="switchView('vendors')">Vendors &amp; Material Khata</button>
-  <button class="nav-btn" data-view="analytics" onclick="switchView('analytics')">Analytics &amp; Reports</button>
-</nav>
+<div class="erp-layout">
+  <aside class="sidebar no-print" id="sidebar">
+    <div class="sidebar-section-title">Overview</div>
+    <button class="nav-btn active" data-view="dashboard" onclick="switchView('dashboard')"><span class="nav-icon">📊</span><span class="nav-label">Executive Dashboard</span></button>
 
-<div class="container">
+    <div class="sidebar-section-title">Clients &amp; Billing</div>
+    <button class="nav-btn" data-view="companies" onclick="switchView('companies')"><span class="nav-icon">🏢</span><span class="nav-label">Companies &amp; Projects</span></button>
+    <button class="nav-btn" data-view="ledger" onclick="switchView('ledger')"><span class="nav-icon">📑</span><span class="nav-label">IPC &amp; Billing Ledger</span></button>
+    <button class="nav-btn" data-view="cheques" onclick="switchView('cheques')"><span class="nav-icon">🧾</span><span class="nav-label">Cheque Register</span></button>
+    <button class="nav-btn" data-view="statements" onclick="switchView('statements')"><span class="nav-icon">📄</span><span class="nav-label">Project Statements</span></button>
+    <button class="nav-btn" data-view="boq" onclick="switchView('boq')"><span class="nav-icon">📐</span><span class="nav-label">BOQ &amp; Extra Work</span></button>
+
+    <div class="sidebar-section-title">Accounts &amp; Staff</div>
+    <button class="nav-btn" data-view="cashbook" onclick="switchView('cashbook')"><span class="nav-icon">💵</span><span class="nav-label">Cashbook (In / Out)</span></button>
+    <button class="nav-btn" data-view="vendors" onclick="switchView('vendors')"><span class="nav-icon">🧱</span><span class="nav-label">Vendors &amp; Material</span></button>
+    <button class="nav-btn" data-view="employees" onclick="switchView('employees')"><span class="nav-icon">👷</span><span class="nav-label">Employees &amp; Salaries</span></button>
+    <button class="nav-btn" data-view="investments" onclick="switchView('investments')"><span class="nav-icon">💼</span><span class="nav-label">Investments &amp; Deals</span></button>
+
+    <div class="sidebar-section-title">Insights</div>
+    <button class="nav-btn" data-view="analytics" onclick="switchView('analytics')"><span class="nav-icon">📈</span><span class="nav-label">Analytics &amp; Reports</span></button>
+  </aside>
+
+  <div class="main-area">
+    <div class="container">
+
+  <!-- ==================== 0. EXECUTIVE DASHBOARD ==================== -->
+  <section id="view-dashboard" class="view-section active">
+    <div class="card-header" style="margin-bottom:14px;">
+      <div>
+        <h2 style="font-size:1.3rem; font-weight:800;">Executive Overview</h2>
+        <p style="font-size:0.84rem; color:var(--text-muted);">Live financial snapshot across your companies, projects, cashbook, and suppliers.</p>
+      </div>
+      <div class="filters no-print">
+        <button class="btn-primary btn-sm" onclick="switchView('companies'); openCompanyModal();">+ Add Company</button>
+        <button class="btn-success btn-sm" onclick="switchView('cashbook'); openCashbookModal('IN');">+ Money In</button>
+        <button class="btn-danger btn-sm" onclick="switchView('cashbook'); openCashbookModal('OUT');">+ Expense Out</button>
+        <button class="btn-outline btn-sm" onclick="openBillModal()">+ New IPC / Bill</button>
+      </div>
+    </div>
+    <div class="kpi-grid" id="dashKpiGrid"></div>
+    <div class="two-col" style="grid-template-columns: 1.4fr 1fr;">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Recent Cashbook Activity (Money In / Out)</div>
+          <button class="btn-outline btn-sm" onclick="switchView('cashbook')">View Full Cashbook →</button>
+        </div>
+        <div class="table-wrap" style="box-shadow:none;">
+          <table>
+            <thead><tr><th>Date</th><th>Type</th><th>Category / Party</th><th class="num">Amount (PKR)</th></tr></thead>
+            <tbody id="dashRecentCbBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Quick Modules</div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;" id="dashQuickLinks">
+          <button class="btn-outline" onclick="switchView('companies')" style="justify-content:flex-start; padding:12px;">🏢 Companies &amp; Projects</button>
+          <button class="btn-outline" onclick="switchView('ledger')" style="justify-content:flex-start; padding:12px;">📑 IPC Billing Ledger</button>
+          <button class="btn-outline" onclick="switchView('vendors')" style="justify-content:flex-start; padding:12px;">🧱 Vendors &amp; Khata</button>
+          <button class="btn-outline" onclick="switchView('employees')" style="justify-content:flex-start; padding:12px;">👷 Staff &amp; Salaries</button>
+          <button class="btn-outline" onclick="switchView('boq')" style="justify-content:flex-start; padding:12px;">📐 BOQ Measurements</button>
+          <button class="btn-outline" onclick="switchView('statements')" style="justify-content:flex-start; padding:12px;">📄 Client Statements</button>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <!-- ==================== 1. LEDGER VIEW ==================== -->
-  <section id="view-ledger" class="view-section active">
+  <section id="view-ledger" class="view-section">
     <div class="kpi-grid" id="kpiGrid"></div>
     <div class="breakdown-grid" id="breakdownGrid"></div>
 
@@ -1327,6 +1382,17 @@
       </div>
 
       <div id="adminUsersSection" style="padding:14px; border:1px solid var(--border); border-radius:8px; display:none;">
+        <strong>Print Letterhead Settings (For Client Statements &amp; BOQ Prints)</strong>
+        <form onsubmit="saveProfileSettings(event)" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; margin-bottom:18px; padding-bottom:16px; border-bottom:1px solid var(--border);">
+          <input type="text" id="profName" placeholder="Business Name (e.g. Khizer Construct360)">
+          <input type="text" id="profTagline" placeholder="Tagline (Civil Contractors &amp; Builders)">
+          <input type="text" id="profPhone" placeholder="Phone (03xx-xxxxxxx)">
+          <input type="text" id="profEmail" placeholder="Email (optional)">
+          <input type="text" id="profAddress" placeholder="Office Address">
+          <input type="text" id="profNtn" placeholder="NTN / License # (optional)">
+          <button type="submit" class="btn-primary btn-sm" style="grid-column:1/-1; justify-self:start;">Save Letterhead</button>
+        </form>
+
         <strong>Add Contractor / Staff Login</strong>
         <form onsubmit="createUser(event)" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px; margin-top:10px; margin-bottom:14px;">
           <input type="text" id="uName" placeholder="Username" required>
@@ -1368,8 +1434,10 @@
 </div>
 
 </div><!-- end #appShell -->
+</div><!-- end .main-area -->
+</div><!-- end .erp-layout -->
 <div class="toast" id="toast"></div>
 
-<script src="/static/js/app.js?v=3"></script>
+<script src="/static/js/app.js?v=4"></script>
 </body>
 </html>
