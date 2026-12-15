@@ -128,12 +128,33 @@ def update_company(cid):
 @app.route("/api/companies/<int:cid>", methods=["DELETE"])
 def delete_company(cid):
     conn = get_db()
-    in_use = conn.execute("SELECT COUNT(*) FROM bills WHERE company_id = ?", (cid,)).fetchone()[0]
-    if in_use > 0:
+    comp = conn.execute("SELECT * FROM companies WHERE id = ?", (cid,)).fetchone()
+    if not comp:
         conn.close()
-        return jsonify({"error": f"Cannot delete: {in_use} bills belong to this company"}), 400
-    conn.execute("DELETE FROM divisions WHERE company_id = ?", (cid,))
+        return jsonify({"error": "Company not found"}), 404
+
+    # Clean up linked cashbook source_refs before deleting bills/employees/vendor_transactions
+    pay_ids = [r["id"] for r in conn.execute("SELECT p.id FROM payments p JOIN bills b ON b.id = p.bill_id WHERE b.company_id = ?", (cid,)).fetchall()]
+    for pid in pay_ids:
+        conn.execute("DELETE FROM cashbook WHERE source_ref = ?", (f"PAY-{pid}",))
+
+    sal_ids = [r["id"] for r in conn.execute("SELECT s.id FROM salary_payments s JOIN employees e ON e.id = s.employee_id WHERE e.company_id = ?", (cid,)).fetchall()]
+    for sid in sal_ids:
+        conn.execute("DELETE FROM cashbook WHERE source_ref = ?", (f"SAL-{sid}",))
+
+    vtx_ids = [r["id"] for r in conn.execute("SELECT id FROM vendor_transactions WHERE company_id = ?", (cid,)).fetchall()]
+    for vtid in vtx_ids:
+        conn.execute("DELETE FROM cashbook WHERE source_ref = ?", (f"VND-{vtid}",))
+
+    conn.execute("DELETE FROM cashbook WHERE company_id = ?", (cid,))
+    conn.execute("DELETE FROM vendor_transactions WHERE company_id = ?", (cid,))
+    conn.execute("DELETE FROM employees WHERE company_id = ?", (cid,))
+    conn.execute("DELETE FROM deals WHERE company_id = ?", (cid,))
+    conn.execute("DELETE FROM investments WHERE company_id = ?", (cid,))
+    conn.execute("DELETE FROM boq_sheets WHERE company_id = ?", (cid,))
+    conn.execute("DELETE FROM bills WHERE company_id = ?", (cid,))
     conn.execute("DELETE FROM projects WHERE company_id = ?", (cid,))
+    conn.execute("DELETE FROM divisions WHERE company_id = ?", (cid,))
     conn.execute("DELETE FROM companies WHERE id = ?", (cid,))
     conn.commit()
     conn.close()

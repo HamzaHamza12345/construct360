@@ -943,6 +943,27 @@
   </div>
 </div>
 
+<!-- Delete Company Confirmation Modal -->
+<div class="modal-backdrop" id="deleteCompanyModal">
+  <div class="modal">
+    <div class="modal-header" style="background:#fef2f2; border-bottom-color:#fecaca;">
+      <h2 style="color:var(--danger);">Delete Company?</h2>
+      <button class="btn-outline btn-sm" onclick="closeModal('deleteCompanyModal')">✕</button>
+    </div>
+    <div class="modal-body single-col">
+      <input type="hidden" id="delCompId">
+      <p id="delCompTitle" style="font-size:0.98rem; font-weight:700;"></p>
+      <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:12px 14px; color:#991b1b; font-size:0.85rem; line-height:1.55;">
+        <strong>Warning:</strong> Is company ko delete karne se is ke sath link <strong>saara data bhi permanently delete ho jayega</strong> — is mein is ke saare <strong>Projects, IPCs/Bills, Payments, BOQ Sheets, Cashbook entries, Employees/Salaries, Investments, Deals, aur Vendor records</strong> shamil hain. Yeh action wapis undo nahi ho sakta.
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn-outline" onclick="closeModal('deleteCompanyModal')">Cancel</button>
+      <button type="button" class="btn-danger" onclick="confirmDeleteCompany()" style="background:var(--danger); color:#fff;">Yes, Delete Company &amp; All Data</button>
+    </div>
+  </div>
+</div>
+
 <!-- Add Project Modal -->
 <div class="modal-backdrop" id="projectModal">
   <div class="modal">

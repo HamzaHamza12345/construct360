@@ -120,7 +120,10 @@ async function loadCompaniesAndProjects() {
         <div>
           <div class="breakdown-title">${esc(c.name)} <span class="badge badge-cat">${esc(c.short_code)}</span></div>
           <div class="breakdown-meta">${c.project_count} Projects • ${c.bill_count} IPCs</div>
-          <div style="margin-top:6px;"><button class="btn-outline btn-sm" onclick="selectCompanyAndGo(${c.id}, event)">Open Ledger →</button></div>
+          <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn-outline btn-sm" onclick="selectCompanyAndGo(${c.id}, event)">Open Ledger →</button>
+            <button class="btn-danger btn-sm" onclick="openDeleteCompanyModal(${c.id}, '${esc(c.name)}', ${c.project_count}, ${c.bill_count}, event)">Delete</button>
+          </div>
         </div>
         <div class="breakdown-nums">
           <div class="text-pending">Pending: Rs. ${fmt(c.pending_amount)}</div>
@@ -221,6 +224,26 @@ async function saveProject(e) {
 async function deleteProject(pid) {
   if (!confirm('Remove this project from the project list? (Existing bills remain intact)')) return;
   await api(`/api/projects/${pid}`, { method: 'DELETE' });
+  await loadCompaniesAndProjects();
+}
+
+function openDeleteCompanyModal(cid, name, projCount, billCount, ev) {
+  if (ev) ev.stopPropagation();
+  document.getElementById('delCompId').value = cid;
+  document.getElementById('delCompTitle').textContent = `Company: "${name}" (${projCount} Projects, ${billCount} IPCs/Bills)`;
+  openModal('deleteCompanyModal');
+}
+
+async function confirmDeleteCompany() {
+  const cid = document.getElementById('delCompId').value;
+  await api(`/api/companies/${cid}`, { method: 'DELETE' });
+  closeModal('deleteCompanyModal');
+  if (String(activeCompanyId) === String(cid)) {
+    activeCompanyId = 'ALL';
+  }
+  toast('Company and all linked data deleted');
+  await loadCompanies();
+  await loadDivisions();
   await loadCompaniesAndProjects();
 }
 
