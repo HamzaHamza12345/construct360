@@ -2,6 +2,7 @@ let currentUser = null;
 let contractorProfile = { business_name: 'Khizer Construct360', tagline: 'Civil Contractors, Builders & Infrastructure Works', phone: '', email: '', address: '', ntn: '' };
 let companies = [];
 let projectsList = [];
+let allProjectsCache = [];
 let activeCompanyId = 'ALL';
 let divisions = [];
 let bills = [];
@@ -148,6 +149,7 @@ function cq() {
 
 async function loadCompanies() {
   companies = await api('/api/companies');
+  allProjectsCache = await api('/api/projects');
   const sel = document.getElementById('activeCompanySelect');
   sel.innerHTML = '<option value="ALL">All Companies (' + companies.length + ')</option>' +
     companies.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
@@ -161,6 +163,18 @@ async function loadCompanies() {
     const el = document.getElementById(id);
     if (el) el.innerHTML = '<option value="">General / Office (All)</option>' + companies.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
   });
+}
+
+function syncProjectDatalist(companySelectId, datalistId) {
+  const compEl = document.getElementById(companySelectId);
+  const dlEl = document.getElementById(datalistId);
+  if (!compEl || !dlEl) return;
+  const cid = compEl.value;
+  const matched = cid
+    ? allProjectsCache.filter(p => String(p.company_id) === String(cid))
+    : allProjectsCache;
+  const uniqueNames = [...new Set(matched.map(p => p.name).filter(Boolean))];
+  dlEl.innerHTML = uniqueNames.map(n => `<option value="${esc(n)}">`).join('');
 }
 
 async function onCompanyChange() {
@@ -763,6 +777,7 @@ function openBillModal(id = null) {
     if (currentCategory !== 'ALL') document.getElementById('fCategory').value = currentCategory;
     document.getElementById('fIpcDate').value = new Date().toISOString().slice(0, 10);
   }
+  syncProjectDatalist('fCompanyId', 'fProjectList');
   openModal('billModal');
 }
 
@@ -1662,6 +1677,7 @@ function openCashbookModal(type = 'OUT') {
   document.getElementById('cbRef').value = '';
   document.getElementById('cbNotes').value = '';
   if (activeCompanyId !== 'ALL') document.getElementById('cbCompanyId').value = activeCompanyId;
+  syncProjectDatalist('cbCompanyId', 'cbProjectList');
   openModal('cashbookModal');
 }
 
@@ -1787,6 +1803,7 @@ function openEmployeeModal(emp = null) {
   document.getElementById('empProject').value = emp ? emp.project : '';
   document.getElementById('empStatus').value = emp ? emp.status : 'Active';
   document.getElementById('empCompanyId').value = emp && emp.company_id ? String(emp.company_id) : (activeCompanyId !== 'ALL' ? activeCompanyId : '');
+  syncProjectDatalist('empCompanyId', 'empProjectList');
   openModal('employeeModal');
 }
 
@@ -2022,6 +2039,7 @@ function openVendorTxModal(type) {
   document.getElementById('vtxMode').value = type === 'PURCHASE' ? 'Credit / Udhaar' : 'Cash';
   document.getElementById('vtxNotes').value = '';
   if (activeCompanyId !== 'ALL') document.getElementById('vtxCompanyId').value = activeCompanyId;
+  syncProjectDatalist('vtxCompanyId', 'vtxProjectList');
   document.querySelectorAll('.vtx-purchase-only').forEach(el => {
     el.style.display = type === 'PURCHASE' ? 'flex' : 'none';
   });

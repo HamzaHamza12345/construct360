@@ -545,7 +545,7 @@
       <div class="modal-body">
         <div class="form-group">
           <label>Company</label>
-          <select id="fCompanyId" required></select>
+          <select id="fCompanyId" required onchange="syncProjectDatalist('fCompanyId', 'fProjectList')"></select>
         </div>
         <div class="form-group">
           <label>Division / Phase</label>
@@ -557,7 +557,8 @@
         </div>
         <div class="form-group">
           <label>Project Code / Plot</label>
-          <input type="text" id="fProject" required placeholder="e.g., 400/28">
+          <input type="text" id="fProject" list="fProjectList" required placeholder="Select or type project...">
+          <datalist id="fProjectList"></datalist>
         </div>
         <div class="form-group">
           <label>IPC #</label>
@@ -1141,11 +1142,12 @@
         </div>
         <div class="form-group">
           <label>Company (Optional)</label>
-          <select id="cbCompanyId"></select>
+          <select id="cbCompanyId" onchange="syncProjectDatalist('cbCompanyId', 'cbProjectList')"></select>
         </div>
         <div class="form-group">
           <label>Project / Site (Optional)</label>
-          <input type="text" id="cbProject" placeholder="e.g., Plot 400/28 or Office">
+          <input type="text" id="cbProject" list="cbProjectList" placeholder="Select or type project / Office">
+          <datalist id="cbProjectList"></datalist>
         </div>
         <div class="form-group">
           <label>Payment Mode</label>
@@ -1204,11 +1206,12 @@
         </div>
         <div class="form-group">
           <label>Company (Optional)</label>
-          <select id="empCompanyId"></select>
+          <select id="empCompanyId" onchange="syncProjectDatalist('empCompanyId', 'empProjectList')"></select>
         </div>
         <div class="form-group">
           <label>Assigned Site / Project</label>
-          <input type="text" id="empProject" placeholder="e.g., Head Office or Plot 400/28">
+          <input type="text" id="empProject" list="empProjectList" placeholder="Select or type site / Head Office">
+          <datalist id="empProjectList"></datalist>
         </div>
         <div class="form-group">
           <label>Status</label>
@@ -1350,11 +1353,12 @@
         </div>
         <div class="form-group">
           <label>Company (Site Owner)</label>
-          <select id="vtxCompanyId"></select>
+          <select id="vtxCompanyId" onchange="syncProjectDatalist('vtxCompanyId', 'vtxProjectList')"></select>
         </div>
         <div class="form-group">
           <label>Site / Project</label>
-          <input type="text" id="vtxProject" placeholder="e.g., Plot 400/28">
+          <input type="text" id="vtxProject" list="vtxProjectList" placeholder="Select or type site / project">
+          <datalist id="vtxProjectList"></datalist>
         </div>
         <div class="form-group vtx-purchase-only">
           <label>Material Name</label>
@@ -1472,6 +1476,6 @@
 </div><!-- end .erp-layout -->
 <div class="toast" id="toast"></div>
 
-<script src="/static/js/app.js?v=6"></script>
+<script src="/static/js/app.js?v=7"></script>
 </body>
 </html>
