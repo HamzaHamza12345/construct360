@@ -213,6 +213,7 @@ async function loadCompaniesAndProjects() {
           <div class="breakdown-meta">${c.project_count} Projects • ${c.bill_count} IPCs</div>
           <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
             <button class="btn-outline btn-sm" onclick="selectCompanyAndGo(${c.id}, event)">Open Ledger →</button>
+            <button class="btn-outline btn-sm" onclick="openCompanyModal(${c.id}, event)">Edit</button>
             <button class="btn-danger btn-sm" onclick="openDeleteCompanyModal(${c.id}, event)">Delete</button>
           </div>
         </div>
@@ -237,6 +238,7 @@ async function loadCompaniesAndProjects() {
         <td class="num text-pending">${fmt(p.pending_amount)}</td>
         <td class="center no-print" style="white-space:nowrap;">
           <button class="btn-outline btn-sm" onclick="openProjectExcelImport(${p.company_id}, '${esc(p.name)}')">Import Excel</button>
+          <button class="btn-outline btn-sm" onclick="openProjectModal(${p.id})">Edit</button>
           <button class="btn-danger btn-sm" onclick="deleteProject(${p.id})">✕</button>
         </td>
       </tr>
@@ -244,31 +246,38 @@ async function loadCompaniesAndProjects() {
     : '<tr><td colspan="9" class="center" style="color:var(--text-muted);">No projects found. Click "+ Add Project" to create one.</td></tr>';
 }
 
-function openCompanyModal() {
-  document.getElementById('compName').value = '';
-  document.getElementById('compCode').value = '';
-  document.getElementById('compContact').value = '';
-  document.getElementById('compPhone').value = '';
-  document.getElementById('compNotes').value = '';
+function openCompanyModal(cid = null, ev = null) {
+  if (ev) ev.stopPropagation();
+  const c = cid ? companies.find(x => x.id === cid) : null;
+  document.getElementById('editCompanyId').value = c ? c.id : '';
+  document.getElementById('compModalTitle').textContent = c ? 'Edit Client Company' : 'Add Client Company';
+  document.getElementById('compName').value = c ? c.name : '';
+  document.getElementById('compCode').value = c ? (c.short_code || '') : '';
+  document.getElementById('compContact').value = c ? (c.contact_person || '') : '';
+  document.getElementById('compPhone').value = c ? (c.phone || '') : '';
+  document.getElementById('compNotes').value = c ? (c.notes || '') : '';
   openModal('companyModal');
 }
 
 async function saveCompany(e) {
   e.preventDefault();
+  const id = document.getElementById('editCompanyId').value;
+  const payload = {
+    name: document.getElementById('compName').value.trim(),
+    short_code: document.getElementById('compCode').value.trim(),
+    contact_person: document.getElementById('compContact').value.trim(),
+    phone: document.getElementById('compPhone').value.trim(),
+    notes: document.getElementById('compNotes').value.trim()
+  };
   try {
-    await api('/api/companies', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name: document.getElementById('compName').value.trim(),
-        short_code: document.getElementById('compCode').value.trim(),
-        contact_person: document.getElementById('compContact').value.trim(),
-        phone: document.getElementById('compPhone').value.trim(),
-        notes: document.getElementById('compNotes').value.trim()
-      })
-    });
+    if (id) {
+      await api(`/api/companies/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      toast('Company updated');
+    } else {
+      await api('/api/companies', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      toast('Company added');
+    }
     closeModal('companyModal');
-    toast('Company added');
     await loadCompanies();
     await loadDivisions();
     await loadCompaniesAndProjects();
@@ -277,35 +286,42 @@ async function saveCompany(e) {
   }
 }
 
-function openProjectModal() {
+function openProjectModal(pid = null) {
   if (companies.length === 0) {
     toast('Please add a Company first');
     openCompanyModal();
     return;
   }
-  document.getElementById('projName').value = '';
-  document.getElementById('projDivision').value = '';
-  document.getElementById('projValue').value = 0;
-  if (activeCompanyId !== 'ALL') document.getElementById('projCompanyId').value = activeCompanyId;
+  const p = pid ? (projectsList.find(x => x.id === pid) || allProjectsCache.find(x => x.id === pid)) : null;
+  document.getElementById('editProjectId').value = p ? p.id : '';
+  document.getElementById('projModalTitle').textContent = p ? 'Edit Project' : 'Add Project Under Company';
+  document.getElementById('projCompanyId').value = p ? p.company_id : (activeCompanyId !== 'ALL' ? activeCompanyId : companies[0].id);
+  document.getElementById('projName').value = p ? p.name : '';
+  document.getElementById('projDivision').value = p ? (p.division || '') : '';
+  document.getElementById('projValue').value = p ? (p.contract_value || 0) : 0;
+  document.getElementById('projStatus').value = p ? (p.status || 'Active') : 'Active';
   openModal('projectModal');
 }
 
 async function saveProject(e) {
   e.preventDefault();
+  const id = document.getElementById('editProjectId').value;
+  const payload = {
+    company_id: Number(document.getElementById('projCompanyId').value),
+    name: document.getElementById('projName').value.trim(),
+    division: document.getElementById('projDivision').value.trim(),
+    contract_value: Number(document.getElementById('projValue').value || 0),
+    status: document.getElementById('projStatus').value
+  };
   try {
-    await api('/api/projects', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        company_id: Number(document.getElementById('projCompanyId').value),
-        name: document.getElementById('projName').value.trim(),
-        division: document.getElementById('projDivision').value.trim(),
-        contract_value: Number(document.getElementById('projValue').value || 0),
-        status: document.getElementById('projStatus').value
-      })
-    });
+    if (id) {
+      await api(`/api/projects/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      toast('Project updated');
+    } else {
+      await api('/api/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      toast('Project added');
+    }
     closeModal('projectModal');
-    toast('Project added');
     await loadCompaniesAndProjects();
   } catch (err) {
     alert(err.message);

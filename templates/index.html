@@ -995,14 +995,15 @@
   </div>
 </div>
 
-<!-- Add Company Modal -->
+<!-- Add/Edit Company Modal -->
 <div class="modal-backdrop" id="companyModal">
   <div class="modal">
     <div class="modal-header">
-      <h2>Add Client Company</h2>
+      <h2 id="compModalTitle">Add Client Company</h2>
       <button class="btn-outline btn-sm" onclick="closeModal('companyModal')">✕</button>
     </div>
     <form onsubmit="saveCompany(event)">
+      <input type="hidden" id="editCompanyId">
       <div class="modal-body">
         <div class="form-group full">
           <label>Company Name</label>
@@ -1054,14 +1055,15 @@
   </div>
 </div>
 
-<!-- Add Project Modal -->
+<!-- Add/Edit Project Modal -->
 <div class="modal-backdrop" id="projectModal">
   <div class="modal">
     <div class="modal-header">
-      <h2>Add Project Under Company</h2>
+      <h2 id="projModalTitle">Add Project Under Company</h2>
       <button class="btn-outline btn-sm" onclick="closeModal('projectModal')">✕</button>
     </div>
     <form onsubmit="saveProject(event)">
+      <input type="hidden" id="editProjectId">
       <div class="modal-body">
         <div class="form-group full">
           <label>Company</label>
@@ -1476,6 +1478,6 @@
 </div><!-- end .erp-layout -->
 <div class="toast" id="toast"></div>
 
-<script src="/static/js/app.js?v=8"></script>
+<script src="/static/js/app.js?v=9"></script>
 </body>
 </html>

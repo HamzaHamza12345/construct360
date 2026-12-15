@@ -219,6 +219,49 @@ def create_project():
         conn.close()
 
 
+@app.route("/api/projects/<int:pid>", methods=["PUT"])
+def update_project(pid):
+    data = request.get_json(force=True)
+    conn = get_db()
+    ex = conn.execute("SELECT * FROM projects WHERE id = ?", (pid,)).fetchone()
+    if not ex:
+        conn.close()
+        return jsonify({"error": "Project not found"}), 404
+    new_cid = int(data.get("company_id", ex["company_id"]))
+    new_name = (data.get("name", ex["name"])).strip()
+    if not new_name:
+        conn.close()
+        return jsonify({"error": "Project name is required"}), 400
+    old_name = ex["name"]
+    old_cid = ex["company_id"]
+    try:
+        conn.execute(
+            "UPDATE projects SET company_id=?, name=?, division=?, contract_value=?, status=?, notes=? WHERE id=?",
+            (
+                new_cid,
+                new_name,
+                (data.get("division", ex["division"])).strip(),
+                float(data.get("contract_value", ex["contract_value"])),
+                (data.get("status", ex["status"])).strip(),
+                (data.get("notes", ex["notes"])).strip(),
+                pid,
+            ),
+        )
+        if old_name != new_name:
+            for tbl in ("bills", "cashbook", "vendor_transactions", "employees"):
+                conn.execute(
+                    f"UPDATE {tbl} SET project = ? WHERE company_id = ? AND project = ?",
+                    (new_name, old_cid, old_name),
+                )
+        conn.commit()
+        row = conn.execute("SELECT * FROM projects WHERE id = ?", (pid,)).fetchone()
+        return jsonify(dict(row))
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
+    finally:
+        conn.close()
+
+
 @app.route("/api/projects/<int:pid>", methods=["DELETE"])
 def delete_project(pid):
     conn = get_db()
