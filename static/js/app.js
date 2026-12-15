@@ -122,7 +122,7 @@ async function loadCompaniesAndProjects() {
           <div class="breakdown-meta">${c.project_count} Projects • ${c.bill_count} IPCs</div>
           <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
             <button class="btn-outline btn-sm" onclick="selectCompanyAndGo(${c.id}, event)">Open Ledger →</button>
-            <button class="btn-danger btn-sm" onclick="openDeleteCompanyModal(${c.id}, '${esc(c.name)}', ${c.project_count}, ${c.bill_count}, event)">Delete</button>
+            <button class="btn-danger btn-sm" onclick="openDeleteCompanyModal(${c.id}, event)">Delete</button>
           </div>
         </div>
         <div class="breakdown-nums">
@@ -227,10 +227,26 @@ async function deleteProject(pid) {
   await loadCompaniesAndProjects();
 }
 
-function openDeleteCompanyModal(cid, name, projCount, billCount, ev) {
+function openDeleteCompanyModal(cid, ev) {
   if (ev) ev.stopPropagation();
+  const comp = companies.find(x => x.id === cid);
+  if (!comp) return;
+  const modal = document.getElementById('deleteCompanyModal');
+  if (!modal) {
+    if (confirm(`Delete "${comp.name}"? Warning: Is company ke sath link saara data (Projects, Bills, Cashbook, Vendors, Staff) bhi delete ho jayega!`)) {
+      document.getElementById('delCompId') && (document.getElementById('delCompId').value = cid);
+      api(`/api/companies/${cid}`, { method: 'DELETE' }).then(async () => {
+        if (String(activeCompanyId) === String(cid)) activeCompanyId = 'ALL';
+        toast('Company and all linked data deleted');
+        await loadCompanies();
+        await loadDivisions();
+        await loadCompaniesAndProjects();
+      });
+    }
+    return;
+  }
   document.getElementById('delCompId').value = cid;
-  document.getElementById('delCompTitle').textContent = `Company: "${name}" (${projCount} Projects, ${billCount} IPCs/Bills)`;
+  document.getElementById('delCompTitle').textContent = `Company: "${comp.name}" (${comp.project_count} Projects, ${comp.bill_count} IPCs/Bills)`;
   openModal('deleteCompanyModal');
 }
 
