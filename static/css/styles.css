@@ -102,25 +102,29 @@ header {
 /* ERP Shell with Collapsible Left Sidebar */
 .erp-layout {
   display: flex;
-  min-height: calc(100vh - 69px);
+  min-height: calc(100vh - 68px);
 }
 
 .sidebar {
   width: 248px;
   background: #0f172a;
-  color: #cbd5e1;
-  padding: 14px 10px;
+  color: #e2e8f0;
+  padding: 16px 12px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   flex-shrink: 0;
   border-right: 1px solid #1e293b;
+  position: sticky;
+  top: 68px;
+  height: calc(100vh - 68px);
+  overflow-y: auto;
   transition: width 0.2s ease, padding 0.2s ease;
 }
 
 .sidebar.collapsed {
   width: 66px;
-  padding: 14px 8px;
+  padding: 16px 8px;
 }
 
 .sidebar.collapsed .nav-label,
@@ -138,13 +142,13 @@ header {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #64748b;
-  padding: 12px 12px 4px;
+  color: #94a3b8;
+  padding: 12px 10px 4px;
 }
 
-.nav-btn {
+.sidebar .nav-btn {
   background: transparent;
-  color: #cbd5e1;
+  color: #e2e8f0;
   border: 1px solid transparent;
   border-radius: 8px;
   padding: 9px 12px;
@@ -159,15 +163,35 @@ header {
   text-align: left;
 }
 
-.nav-btn:hover {
+.sidebar .nav-btn:hover {
   color: #ffffff;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.1);
 }
 
-.nav-btn.active {
+.sidebar .nav-btn.active {
   color: #ffffff;
   background: linear-gradient(90deg, #2563eb, #1d4ed8);
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+  box-shadow: 0 2px 10px rgba(37, 99, 235, 0.4);
+}
+
+/* Fallback if old horizontal .main-nav is ever rendered */
+.main-nav {
+  background: #ffffff;
+  padding: 6px 26px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.main-nav .nav-btn {
+  background: transparent;
+  color: #334155;
+  padding: 8px 14px;
+  border-radius: 8px;
+}
+.main-nav .nav-btn.active {
+  background: var(--primary-light);
+  color: var(--primary);
 }
 
 .nav-icon {
