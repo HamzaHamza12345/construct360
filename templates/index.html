@@ -545,7 +545,7 @@
       <div class="modal-body">
         <div class="form-group">
           <label>Company</label>
-          <select id="fCompanyId" required onchange="syncProjectDatalist('fCompanyId', 'fProjectList')"></select>
+          <select id="fCompanyId" required onchange="syncProjectDatalist('fCompanyId', 'fProjectList', 'fProject', true)"></select>
         </div>
         <div class="form-group">
           <label>Division / Phase</label>
@@ -1142,7 +1142,7 @@
         </div>
         <div class="form-group">
           <label>Company (Optional)</label>
-          <select id="cbCompanyId" onchange="syncProjectDatalist('cbCompanyId', 'cbProjectList')"></select>
+          <select id="cbCompanyId" onchange="syncProjectDatalist('cbCompanyId', 'cbProjectList', 'cbProject', true)"></select>
         </div>
         <div class="form-group">
           <label>Project / Site (Optional)</label>
@@ -1206,7 +1206,7 @@
         </div>
         <div class="form-group">
           <label>Company (Optional)</label>
-          <select id="empCompanyId" onchange="syncProjectDatalist('empCompanyId', 'empProjectList')"></select>
+          <select id="empCompanyId" onchange="syncProjectDatalist('empCompanyId', 'empProjectList', 'empProject', true)"></select>
         </div>
         <div class="form-group">
           <label>Assigned Site / Project</label>
@@ -1353,7 +1353,7 @@
         </div>
         <div class="form-group">
           <label>Company (Site Owner)</label>
-          <select id="vtxCompanyId" onchange="syncProjectDatalist('vtxCompanyId', 'vtxProjectList')"></select>
+          <select id="vtxCompanyId" onchange="syncProjectDatalist('vtxCompanyId', 'vtxProjectList', 'vtxProject', true)"></select>
         </div>
         <div class="form-group">
           <label>Site / Project</label>
@@ -1476,6 +1476,6 @@
 </div><!-- end .erp-layout -->
 <div class="toast" id="toast"></div>
 
-<script src="/static/js/app.js?v=7"></script>
+<script src="/static/js/app.js?v=8"></script>
 </body>
 </html>

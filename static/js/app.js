@@ -165,10 +165,14 @@ async function loadCompanies() {
   });
 }
 
-function syncProjectDatalist(companySelectId, datalistId) {
+function syncProjectDatalist(companySelectId, datalistId, inputId = null, clearInput = false) {
   const compEl = document.getElementById(companySelectId);
   const dlEl = document.getElementById(datalistId);
   if (!compEl || !dlEl) return;
+  if (clearInput && inputId) {
+    const inp = document.getElementById(inputId);
+    if (inp) inp.value = '';
+  }
   const cid = compEl.value;
   const matched = cid
     ? allProjectsCache.filter(p => String(p.company_id) === String(cid))
