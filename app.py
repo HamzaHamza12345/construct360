@@ -782,7 +782,7 @@ def create_boq_sheet():
             int(data.get("company_id") or 1),
             title,
             (data.get("project") or "").strip(),
-            (data.get("division") or "Lahab Construction (EV)").strip(),
+            (data.get("division") or "").strip(),
             data.get("sheet_date") or datetime.now().strftime("%Y-%m-%d"),
             (data.get("notes") or "").strip(),
         ),
@@ -1628,7 +1628,7 @@ def get_analytics():
     bills = rows_to_dicts(conn.execute(sql, params).fetchall())
     cheque_sql = (
         "SELECT COUNT(*) as total_cnt, COALESCE(SUM(p.amount), 0) as total_amt, "
-        "SUM(CASE WHEN p.cleared = 0 THEN 1 ELSE 0 END) as pending_cnt, "
+        "COALESCE(SUM(CASE WHEN p.cleared = 0 THEN 1 ELSE 0 END), 0) as pending_cnt, "
         "COALESCE(SUM(CASE WHEN p.cleared = 0 THEN p.amount ELSE 0 END), 0) as pending_amt "
         "FROM payments p JOIN bills b ON b.id = p.bill_id WHERE LOWER(p.payment_mode) = 'cheque'"
     )
